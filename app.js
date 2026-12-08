@@ -1,47 +1,53 @@
 
 /* ============================================================
-   WIDGET GRIST - CARTOGRAPHIE DES RELATIONS INTERNATIONALES
+   WIDGET GRIST - SUIVI DES RELATIONS INTERNATIONALES
    ============================================================
 
-   Colonnes Grist attendues :
+   TABLE GRIST :
    Date, Pays, ISO, Catégorie, Organisation,
    Sujets, Niveau, Participants, Contacts, Actions
 
-   Règle de coloration :
-   Catégorie de la réunion la plus récente pour chaque pays.
+   FONCTIONNALITES :
+   - Carte mondiale interactive
+   - Identification des pays par ISO3
+   - Plusieurs pays par réunion
+   - Couleurs fixes par catégorie
+   - Clic sur un pays : liste des rendez-vous
+   - Clic sur un rendez-vous : popup détaillé
+   - Recherche dans les rendez-vous
+   - Filtrage par catégorie
+   - Accès à la ligne correspondante dans Grist
 
-   Frontières :
+   GEOJSON :
    ./data/countries.geojson
 
-   Fond cartographique :
-   OpenStreetMap - sans clé API
+   FOND CARTOGRAPHIQUE :
+   OpenStreetMap
    ============================================================ */
 
 (() => {
+
     "use strict";
 
-    // --------------------------------------------------------
+    // ========================================================
     // 1. CONFIGURATION
-    // --------------------------------------------------------
+    // ========================================================
 
     const GEOJSON_URL = "./data/countries.geojson";
 
-    const CATEGORY_COLORS = [
-        "#1d4ed8",
-        "#0f766e",
-        "#b45309",
-        "#7c3aed",
-        "#be123c",
-        "#0369a1",
-        "#4d7c0f",
-        "#a21caf",
-        "#c2410c",
-        "#475569",
-        "#0e7490",
-        "#6d28d9"
-    ];
+    // Couleurs fixes des catégories
 
-    const DEFAULT_COLOR = "#dbe3ec";
+    const CATEGORY_COLORS = {
+        "Élargissement": "#F2D477",
+        "Autres pays à forte maturité numérique": "#C7D9D5",
+        "Divers": "#F3E1D2",
+        "Francophonie": "#FECBCC",
+        "Union européenne": "#CACAFB"
+    };
+
+    const DEFAULT_COLOR = "#E5E7EB";
+
+    // Propriétés ISO possibles dans le GeoJSON
 
     const ISO_KEYS = [
         "ISO_A3",
@@ -61,27 +67,51 @@
         "name_long"
     ];
 
-    // --------------------------------------------------------
+    // Colonnes affichées dans la fenêtre détaillée
+
+    const MEETING_FIELDS = [
+        ["Date", "Date"],
+        ["Pays", "Pays"],
+        ["Code ISO3", "ISO"],
+        ["Catégorie", "Catégorie"],
+        ["Organisation", "Organisation"],
+        ["Sujets", "Sujets"],
+        ["Niveau", "Niveau"],
+        ["Participants", "Participants"],
+        ["Contacts", "Contacts"],
+        ["Actions", "Actions"]
+    ];
+
+
+    // ========================================================
     // 2. VARIABLES
-    // --------------------------------------------------------
+    // ========================================================
 
     let records = [];
+
     let countryIndex = new Map();
+
     let categoryColors = new Map();
 
     let leafletMap = null;
+
     let geoLayer = null;
 
     let selectedIso = null;
+
     let countryFeatures = new Map();
+
+    let selectedMeeting = null;
 
     const $ = id => document.getElementById(id);
 
-    // --------------------------------------------------------
-    // 3. UTILITAIRES
-    // --------------------------------------------------------
+
+    // ========================================================
+    // 3. OUTILS GENERAUX
+    // ========================================================
 
     function escapeHTML(value) {
+
         return String(value ?? "").replace(
             /[&<>"']/g,
             char => ({
@@ -92,35 +122,52 @@
                 "'": "&#39;"
             })[char]
         );
+
     }
+
 
     function cellText(value) {
 
-        if (value === null || value === undefined) {
+        if (
+            value === null ||
+            value === undefined
+        ) {
             return "";
         }
 
         if (Array.isArray(value)) {
 
             if (value[0] === "L") {
-                return value.slice(1)
+
+                return value
+                    .slice(1)
                     .map(cellText)
                     .filter(Boolean)
                     .join(", ");
+
             }
 
             return value
                 .map(cellText)
                 .filter(Boolean)
                 .join(", ");
+
         }
 
         if (typeof value === "object") {
-            return String(value.value ?? value.name ?? "");
+
+            return String(
+                value.value ??
+                value.name ??
+                ""
+            );
+
         }
 
         return String(value).trim();
+
     }
+
 
     function parseIsoCodes(value) {
 
@@ -131,18 +178,23 @@
                 raw.match(/\b[A-Z]{3}\b/g) || []
             )
         ];
+
     }
+
 
     function parseDate(value) {
 
-        if (value === null || value === undefined || value === "") {
+        if (
+            value === null ||
+            value === undefined ||
+            value === ""
+        ) {
             return null;
         }
 
         let date;
 
-        // Grist stocke les dates sous forme de jours
-        // écoulés depuis le 1er janvier 1970.
+        // Dates Grist : nombre de jours depuis 1970
 
         if (typeof value === "number") {
 
@@ -160,7 +212,9 @@
         return Number.isNaN(date.getTime())
             ? null
             : date;
+
     }
+
 
     function formatDate(value) {
 
@@ -175,7 +229,9 @@
             month: "long",
             year: "numeric"
         }).format(date);
+
     }
+
 
     function getCategory(record) {
 
@@ -183,7 +239,9 @@
             record["Catégorie"] ??
             record["Categorie"]
         );
+
     }
+
 
     function getCountryIso(properties) {
 
@@ -199,10 +257,13 @@
             ) {
                 return value;
             }
+
         }
 
         return "";
+
     }
+
 
     function getCountryName(properties) {
 
@@ -211,14 +272,17 @@
             if (properties?.[key]) {
                 return String(properties[key]);
             }
+
         }
 
         return "Pays";
+
     }
 
-    // --------------------------------------------------------
+
+    // ========================================================
     // 4. INDEXATION DES REUNIONS PAR PAYS
-    // --------------------------------------------------------
+    // ========================================================
 
     function buildCountryIndex() {
 
@@ -241,7 +305,13 @@
         });
 
         return index;
+
     }
+
+
+    // ========================================================
+    // 5. REUNION LA PLUS RECENTE
+    // ========================================================
 
     function getLatestMeeting(countryRecords) {
 
@@ -256,11 +326,13 @@
             return dateB - dateA;
 
         })[0];
+
     }
 
-    // --------------------------------------------------------
-    // 5. COULEURS DES CATEGORIES
-    // --------------------------------------------------------
+
+    // ========================================================
+    // 6. COULEURS DES CATEGORIES
+    // ========================================================
 
     function assignCategoryColors() {
 
@@ -270,29 +342,40 @@
                     .map(getCategory)
                     .filter(Boolean)
             )
-        ].sort((a, b) => a.localeCompare(b, "fr"));
+        ].sort((a, b) =>
+            a.localeCompare(b, "fr")
+        );
 
         categoryColors = new Map();
 
-        categories.forEach((category, index) => {
+        categories.forEach(category => {
 
             categoryColors.set(
                 category,
-                CATEGORY_COLORS[
-                    index % CATEGORY_COLORS.length
-                ]
+                CATEGORY_COLORS[category] || DEFAULT_COLOR
             );
 
         });
 
-        $("category-filter").innerHTML =
-            '<option value="">Toutes les catégories</option>' +
+        // Liste des filtres
 
-            categories.map(category => `
+        $("category-filter").innerHTML = `
+
+            <option value="">
+                Toutes les catégories
+            </option>
+
+            ${categories.map(category => `
+
                 <option value="${escapeHTML(category)}">
                     ${escapeHTML(category)}
                 </option>
-            `).join("");
+
+            `).join("")}
+
+        `;
+
+        // Légende de la carte
 
         $("legend").innerHTML = categories.map(category => `
 
@@ -310,14 +393,18 @@
         `).join("");
 
         if (!categories.length) {
+
             $("legend").textContent =
                 "Aucune catégorie renseignée.";
+
         }
+
     }
 
-    // --------------------------------------------------------
-    // 6. STYLE DE LA CARTE
-    // --------------------------------------------------------
+
+    // ========================================================
+    // 7. STYLE DES PAYS SUR LA CARTE
+    // ========================================================
 
     function styleFeature(feature) {
 
@@ -337,9 +424,13 @@
 
         return {
 
-            color: selected ? "#0f172a" : "#ffffff",
+            color: selected
+                ? "#172B4D"
+                : "#FFFFFF",
 
-            weight: selected ? 2.5 : 0.8,
+            weight: selected
+                ? 2.5
+                : 0.8,
 
             opacity: 1,
 
@@ -348,16 +439,20 @@
                 DEFAULT_COLOR,
 
             fillOpacity: meetings.length
-                ? (selected ? 0.95 : 0.78)
-                : 0.38
+                ? (selected ? 0.95 : 0.82)
+                : 0.35
 
         };
+
     }
+
 
     function refreshMap() {
 
         if (geoLayer) {
+
             geoLayer.setStyle(styleFeature);
+
         }
 
         $("country-count").textContent =
@@ -365,11 +460,13 @@
 
         $("meeting-count").textContent =
             records.length.toLocaleString("fr-FR");
+
     }
 
-    // --------------------------------------------------------
-    // 7. SELECTION D'UN PAYS
-    // --------------------------------------------------------
+
+    // ========================================================
+    // 8. SELECTION D'UN PAYS
+    // ========================================================
 
     function selectCountry(iso, name) {
 
@@ -377,22 +474,35 @@
 
         const meetings = countryIndex.get(iso) || [];
 
-        $("country-title").textContent = name || iso;
+        $("country-title").textContent =
+            name || iso;
 
         $("country-meta").textContent =
-            `${iso} · ${meetings.length} réunion(s) recensée(s)`;
+            `${iso} · ${meetings.length} rendez-vous`;
 
         $("map-hint").textContent =
-            `${name} — ${meetings.length} événement(s)`;
+            `${name} — ${meetings.length} rendez-vous`;
+
+        // Réinitialisation des filtres
+
+        $("event-search").value = "";
+
+        $("category-filter").value = "";
+
+        // Affichage de l'historique
 
         renderEvents(meetings);
 
+        // Mise en évidence du pays
+
         refreshMap();
+
     }
 
-    // --------------------------------------------------------
-    // 8. HISTORIQUE DES EVENEMENTS
-    // --------------------------------------------------------
+
+    // ========================================================
+    // 9. LISTE DES RENDEZ-VOUS
+    // ========================================================
 
     function renderEvents(countryRecords) {
 
@@ -407,7 +517,7 @@
 
             .filter(record => {
 
-                const searchableFields = [
+                const fields = [
                     "Date",
                     "Pays",
                     "ISO",
@@ -420,14 +530,20 @@
                     "Actions"
                 ];
 
-                const content = searchableFields
+                const content = fields
                     .map(key => cellText(record[key]))
                     .join(" ")
                     .toLocaleLowerCase("fr");
 
                 return (
+
                     (!query || content.includes(query)) &&
-                    (!category || getCategory(record) === category)
+
+                    (
+                        !category ||
+                        getCategory(record) === category
+                    )
+
                 );
 
             })
@@ -444,7 +560,8 @@
 
             });
 
-        // Aucun résultat
+
+        // Aucun rendez-vous
 
         if (!filtered.length) {
 
@@ -452,59 +569,50 @@
 
             $("events").innerHTML = `
 
+                <div class="empty-icon">◎</div>
+
                 <p>
+
                     ${
                         countryRecords.length
-                            ? "Aucun événement ne correspond aux filtres."
-                            : "Aucune réunion enregistrée pour ce pays."
+                            ? "Aucun rendez-vous ne correspond aux filtres."
+                            : "Aucun rendez-vous enregistré pour ce pays."
                     }
+
                 </p>
 
             `;
 
             return;
+
         }
+
+
+        // Affichage des rendez-vous
 
         $("events").className = "events";
 
-        $("events").innerHTML = filtered.map(record => {
+        $("events").innerHTML = filtered.map((record, index) => {
 
             const title =
                 cellText(record.Sujets) ||
                 cellText(record.Organisation) ||
-                "Réunion";
+                "Rendez-vous";
 
-            const categoryText =
-                getCategory(record) ||
-                "Catégorie non renseignée";
+            const categoryName = getCategory(record);
 
-            function detail(label, key) {
-
-                const value = cellText(record[key]);
-
-                if (!value) {
-                    return "";
-                }
-
-                return `
-
-                    <div class="event-detail">
-
-                        <b>${label} :</b>
-                        ${escapeHTML(value)}
-
-                    </div>
-
-                `;
-            }
+            const color =
+                categoryColors.get(categoryName) ||
+                DEFAULT_COLOR;
 
             return `
 
                 <article
                     class="event-card"
-                    data-row-id="${escapeHTML(record.id ?? "")}"
+                    data-event-index="${index}"
                     tabindex="0"
-                    role="button">
+                    role="button"
+                    aria-label="Consulter le rendez-vous">
 
                     <div class="event-top">
 
@@ -512,8 +620,12 @@
                             ${escapeHTML(formatDate(record.Date))}
                         </span>
 
-                        <span class="category-pill">
-                            ${escapeHTML(categoryText)}
+                        <span
+                            class="category-pill"
+                            style="background:${color}">
+                            ${escapeHTML(
+                                categoryName || "Sans catégorie"
+                            )}
                         </span>
 
                     </div>
@@ -522,17 +634,28 @@
                         ${escapeHTML(title)}
                     </h3>
 
-                    ${detail("Organisation", "Organisation")}
+                    ${
+                        cellText(record.Organisation)
+                        ? `
+                            <div class="event-detail">
 
-                    ${detail("Sujets", "Sujets")}
+                                <b>Organisation :</b>
 
-                    ${detail("Niveau", "Niveau")}
+                                ${escapeHTML(
+                                    cellText(record.Organisation)
+                                )}
 
-                    ${detail("Participants", "Participants")}
+                            </div>
+                        `
+                        : ""
+                    }
 
-                    ${detail("Contacts", "Contacts")}
+                    <div class="event-detail"
+                        style="color:#2457A7;margin-top:10px">
 
-                    ${detail("Actions", "Actions")}
+                        Voir le rendez-vous →
+
+                    </div>
 
                 </article>
 
@@ -540,32 +663,28 @@
 
         }).join("");
 
-        // Clic sur une réunion : retrouver la ligne Grist
+
+        // Clic sur un rendez-vous
 
         $("events")
             .querySelectorAll(".event-card")
             .forEach(card => {
 
-                function activate() {
+                const open = () => {
 
-                    const rowId = Number(card.dataset.rowId);
+                    const index = Number(
+                        card.dataset.eventIndex
+                    );
 
-                    if (
-                        Number.isInteger(rowId) &&
-                        rowId > 0 &&
-                        window.grist &&
-                        typeof window.grist.setCursorPos === "function"
-                    ) {
+                    const record = filtered[index];
 
-                        window.grist.setCursorPos({
-                            rowId: rowId
-                        });
-
+                    if (record) {
+                        openMeetingPopup(record);
                     }
 
-                }
+                };
 
-                card.addEventListener("click", activate);
+                card.addEventListener("click", open);
 
                 card.addEventListener("keydown", event => {
 
@@ -576,7 +695,7 @@
 
                         event.preventDefault();
 
-                        activate();
+                        open();
 
                     }
 
@@ -586,13 +705,435 @@
 
     }
 
-    // --------------------------------------------------------
-    // 9. INITIALISATION DE LA CARTE
-    // --------------------------------------------------------
+
+    // ========================================================
+    // 10. CREATION DE LA FENETRE POPUP
+    // ========================================================
+
+    function createMeetingPopup() {
+
+        if ($("meeting-modal")) {
+            return;
+        }
+
+        const style = document.createElement("style");
+
+        style.textContent = `
+
+            #meeting-modal {
+
+                position: fixed;
+                inset: 0;
+                z-index: 10000;
+
+                display: none;
+
+                align-items: center;
+                justify-content: center;
+
+                padding: 20px;
+
+                background: rgba(15, 23, 42, .60);
+
+                backdrop-filter: blur(3px);
+
+            }
+
+            #meeting-modal.visible {
+                display: flex;
+            }
+
+            .meeting-modal-content {
+
+                width: 100%;
+                max-width: 680px;
+
+                max-height: 85vh;
+
+                overflow-y: auto;
+
+                background: #FFFFFF;
+
+                border-radius: 15px;
+
+                box-shadow:
+                    0 20px 60px rgba(0,0,0,.20);
+
+            }
+
+            .meeting-modal-header {
+
+                padding: 22px 25px;
+
+                border-bottom: 1px solid #E2E8F0;
+
+                display: flex;
+
+                justify-content: space-between;
+                align-items: flex-start;
+
+                gap: 15px;
+
+                position: sticky;
+                top: 0;
+
+                background: #FFFFFF;
+
+                z-index: 2;
+
+            }
+
+            .meeting-modal-header h2 {
+
+                font-size: 19px;
+
+                margin: 6px 0 0;
+
+                color: #172B4D;
+
+                line-height: 1.4;
+
+            }
+
+            .meeting-modal-close {
+
+                border: none;
+
+                background: #F1F5F9;
+
+                border-radius: 8px;
+
+                width: 35px;
+                height: 35px;
+
+                font-size: 21px;
+
+                cursor: pointer;
+
+                color: #475569;
+
+                flex-shrink: 0;
+
+            }
+
+            .meeting-modal-close:hover {
+                background: #E2E8F0;
+            }
+
+            .meeting-modal-body {
+                padding: 18px 25px;
+            }
+
+            .meeting-field {
+
+                padding: 13px 0;
+
+                border-bottom: 1px solid #F1F5F9;
+
+            }
+
+            .meeting-field:last-child {
+                border-bottom: none;
+            }
+
+            .meeting-field-label {
+
+                color: #64748B;
+
+                font-size: 10px;
+
+                font-weight: 800;
+
+                text-transform: uppercase;
+
+                letter-spacing: .08em;
+
+                margin-bottom: 6px;
+
+            }
+
+            .meeting-field-value {
+
+                color: #172B4D;
+
+                font-size: 13px;
+
+                line-height: 1.65;
+
+                white-space: pre-wrap;
+
+                overflow-wrap: anywhere;
+
+            }
+
+            .meeting-modal-footer {
+
+                padding: 15px 25px;
+
+                border-top: 1px solid #E2E8F0;
+
+                display: flex;
+
+                justify-content: flex-end;
+
+                position: sticky;
+                bottom: 0;
+
+                background: #FFFFFF;
+
+            }
+
+            .meeting-grist-button {
+
+                border: none;
+
+                border-radius: 8px;
+
+                padding: 11px 16px;
+
+                background: #2457A7;
+
+                color: white;
+
+                font-size: 12px;
+
+                font-weight: 600;
+
+                cursor: pointer;
+
+            }
+
+            .meeting-grist-button:hover {
+                background: #173F80;
+            }
+
+            @media(max-width:600px) {
+
+                #meeting-modal {
+                    padding: 8px;
+                }
+
+                .meeting-modal-content {
+                    max-height: 94vh;
+                }
+
+                .meeting-modal-body {
+                    padding: 15px 18px;
+                }
+
+                .meeting-modal-header {
+                    padding: 17px 18px;
+                }
+
+            }
+
+        `;
+
+        document.head.appendChild(style);
+
+
+        const modal = document.createElement("div");
+
+        modal.id = "meeting-modal";
+
+        modal.innerHTML = `
+
+            <div class="meeting-modal-content">
+
+                <div class="meeting-modal-header">
+
+                    <div>
+
+                        <div class="eyebrow">
+                            DÉTAIL DU RENDEZ-VOUS
+                        </div>
+
+                        <h2 id="meeting-modal-title">
+                            Rendez-vous
+                        </h2>
+
+                    </div>
+
+                    <button
+                        class="meeting-modal-close"
+                        id="meeting-modal-close"
+                        aria-label="Fermer">
+
+                        ×
+
+                    </button>
+
+                </div>
+
+                <div
+                    class="meeting-modal-body"
+                    id="meeting-modal-body">
+                </div>
+
+                <div class="meeting-modal-footer">
+
+                    <button
+                        class="meeting-grist-button"
+                        id="meeting-grist-button">
+
+                        Retrouver dans Grist ↗
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        `;
+
+        document.body.appendChild(modal);
+
+
+        // Bouton fermer
+
+        $("meeting-modal-close").addEventListener(
+            "click",
+            closeMeetingPopup
+        );
+
+
+        // Clic en dehors de la fenêtre
+
+        modal.addEventListener("click", event => {
+
+            if (event.target === modal) {
+                closeMeetingPopup();
+            }
+
+        });
+
+
+        // Touche Echap
+
+        document.addEventListener("keydown", event => {
+
+            if (event.key === "Escape") {
+                closeMeetingPopup();
+            }
+
+        });
+
+    }
+
+
+    // ========================================================
+    // 11. OUVERTURE DU POPUP
+    // ========================================================
+
+    function openMeetingPopup(record) {
+
+        createMeetingPopup();
+
+        selectedMeeting = record;
+
+        const title =
+            cellText(record.Sujets) ||
+            cellText(record.Organisation) ||
+            "Rendez-vous";
+
+
+        $("meeting-modal-title").textContent = title;
+
+
+        // Toutes les informations de la ligne
+
+        $("meeting-modal-body").innerHTML =
+
+            MEETING_FIELDS.map(([label, key]) => {
+
+                let value = record[key];
+
+                if (key === "Date") {
+                    value = formatDate(value);
+                }
+
+                const displayValue = cellText(value);
+
+                return `
+
+                    <div class="meeting-field">
+
+                        <div class="meeting-field-label">
+
+                            ${escapeHTML(label)}
+
+                        </div>
+
+                        <div class="meeting-field-value">
+
+                            ${
+                                displayValue
+                                    ? escapeHTML(displayValue)
+                                    : '<span style="color:#94A3B8">Non renseigné</span>'
+                            }
+
+                        </div>
+
+                    </div>
+
+                `;
+
+            }).join("");
+
+
+        // Bouton de retour à la ligne Grist
+
+        $("meeting-grist-button").onclick = () => {
+
+            const rowId = Number(record.id);
+
+            if (
+                Number.isInteger(rowId) &&
+                rowId > 0 &&
+                window.grist &&
+                typeof window.grist.setCursorPos === "function"
+            ) {
+
+                window.grist.setCursorPos({
+                    rowId: rowId
+                });
+
+            }
+
+        };
+
+
+        $("meeting-modal").classList.add("visible");
+
+    }
+
+
+    // ========================================================
+    // 12. FERMETURE DU POPUP
+    // ========================================================
+
+    function closeMeetingPopup() {
+
+        const modal = $("meeting-modal");
+
+        if (modal) {
+
+            modal.classList.remove("visible");
+
+        }
+
+        selectedMeeting = null;
+
+    }
+
+
+    // ========================================================
+    // 13. INITIALISATION DE LA CARTE LEAFLET
+    // ========================================================
 
     function initializeMap(geojson) {
 
-        // Protection contre une double initialisation
+        // Protection contre les doubles initialisations
 
         if (leafletMap) {
 
@@ -602,36 +1143,59 @@
 
             geoLayer = null;
 
+            countryFeatures.clear();
+
         }
+
+
+        // Vérification du conteneur
 
         const container = $("map");
 
         if (!container) {
-            throw new Error("Conteneur #map introuvable.");
+
+            throw new Error(
+                "Le conteneur cartographique #map est introuvable."
+            );
+
         }
 
-        // Initialisation Leaflet explicite
+
+        // Création de la carte
 
         leafletMap = L.map(container, {
+
             zoomControl: true,
+
             worldCopyJump: true,
+
             minZoom: 1
+
         });
 
+
         leafletMap.setView([22, 8], 2);
+
 
         // Fond OpenStreetMap
 
         L.tileLayer(
+
             "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+
             {
+
                 attribution:
                     '&copy; OpenStreetMap contributors',
+
                 maxZoom: 19
+
             }
+
         ).addTo(leafletMap);
 
-        // Couche des pays
+
+        // Couche GeoJSON des pays
 
         geoLayer = L.geoJSON(geojson, {
 
@@ -645,24 +1209,41 @@
                 const name =
                     getCountryName(feature.properties);
 
+
                 if (iso) {
 
                     countryFeatures.set(iso, {
+
                         layer: layer,
+
                         name: name
+
                     });
 
                 }
 
+
+                // Infobulle au survol
+
                 layer.bindTooltip(
+
                     `${name}${iso ? " (" + iso + ")" : ""}`,
-                    { sticky: true }
+
+                    {
+                        sticky: true
+                    }
+
                 );
+
+
+                // Clic sur un pays
 
                 layer.on("click", () => {
 
                     if (iso) {
+
                         selectCountry(iso, name);
+
                     }
 
                 });
@@ -671,23 +1252,28 @@
 
         }).addTo(leafletMap);
 
-        // Force le recalcul des dimensions
+
+        // Mise à jour des dimensions
 
         setTimeout(() => {
 
             if (leafletMap) {
+
                 leafletMap.invalidateSize();
+
             }
 
-        }, 150);
+        }, 200);
+
 
         refreshMap();
 
     }
 
-    // --------------------------------------------------------
-    // 10. CHARGEMENT DU GEOJSON
-    // --------------------------------------------------------
+
+    // ========================================================
+    // 14. CHARGEMENT DU GEOJSON
+    // ========================================================
 
     async function loadMap() {
 
@@ -696,9 +1282,17 @@
             $("status").textContent =
                 "Chargement des frontières des pays…";
 
-            const response = await fetch(GEOJSON_URL, {
-                cache: "no-cache"
-            });
+
+            const response = await fetch(
+
+                GEOJSON_URL,
+
+                {
+                    cache: "no-cache"
+                }
+
+            );
+
 
             if (!response.ok) {
 
@@ -708,7 +1302,9 @@
 
             }
 
+
             const geojson = await response.json();
+
 
             if (
                 !geojson ||
@@ -721,10 +1317,13 @@
 
             }
 
+
             initializeMap(geojson);
 
+
             $("status").textContent =
-                "Carte chargée. Cliquez sur un pays pour consulter son historique.";
+                "Carte chargée. Sélectionnez un pays pour consulter ses rendez-vous.";
+
 
         } catch (error) {
 
@@ -733,9 +1332,11 @@
                 error
             );
 
+
             $("status").textContent =
                 "Impossible de charger les frontières : " +
                 error.message;
+
 
             $("status").classList.add("error");
 
@@ -743,47 +1344,61 @@
 
     }
 
-    // --------------------------------------------------------
-    // 11. RECEPTION DES DONNEES GRIST
-    // --------------------------------------------------------
+
+    // ========================================================
+    // 15. RECEPTION DES DONNEES GRIST
+    // ========================================================
 
     function updateRecords(data) {
 
-        records = Array.isArray(data) ? data : [];
+        records = Array.isArray(data)
+            ? data
+            : [];
 
-        // Indexation des données
+
+        // Reconstruction de l'index pays
 
         countryIndex = buildCountryIndex();
+
 
         // Attribution des couleurs
 
         assignCategoryColors();
 
+
         // Actualisation de la carte
 
         refreshMap();
 
-        // Actualisation de l'historique si un pays est sélectionné
+
+        // Actualisation de l'historique du pays sélectionné
 
         if (selectedIso) {
 
-            const country = countryFeatures.get(selectedIso);
+            const country =
+                countryFeatures.get(selectedIso);
 
             selectCountry(
+
                 selectedIso,
+
                 country?.name || selectedIso
+
             );
 
         }
 
+
         $("status").textContent =
-            `${records.length} réunion(s) chargée(s) depuis Grist.`;
+
+            `${records.length.toLocaleString("fr-FR")} rendez-vous chargés depuis Grist.`;
 
     }
 
-    // --------------------------------------------------------
-    // 12. FILTRES
-    // --------------------------------------------------------
+
+    // ========================================================
+    // 16. RECHERCHE
+    // ========================================================
 
     $("event-search").addEventListener("input", () => {
 
@@ -797,6 +1412,11 @@
 
     });
 
+
+    // ========================================================
+    // 17. FILTRE PAR CATEGORIE
+    // ========================================================
+
     $("category-filter").addEventListener("change", () => {
 
         if (selectedIso) {
@@ -809,9 +1429,10 @@
 
     });
 
-    // --------------------------------------------------------
-    // 13. REINITIALISATION
-    // --------------------------------------------------------
+
+    // ========================================================
+    // 18. REINITIALISATION DE LA SELECTION
+    // ========================================================
 
     $("reset-selection").addEventListener("click", () => {
 
@@ -825,6 +1446,10 @@
 
         $("map-hint").textContent =
             "Cliquez sur un pays pour consulter son historique.";
+
+        $("event-search").value = "";
+
+        $("category-filter").value = "";
 
         $("events").className = "events empty";
 
@@ -843,28 +1468,34 @@
 
     });
 
-    // --------------------------------------------------------
-    // 14. CONNEXION A GRIST
-    // --------------------------------------------------------
+
+    // ========================================================
+    // 19. CONNEXION A GRIST
+    // ========================================================
 
     if (window.grist) {
 
         grist.ready({
+
             requiredAccess: "read table"
+
         });
+
 
         grist.onRecords(updateRecords);
 
     } else {
 
         $("status").textContent =
-            "Mode aperçu : ajoutez ce widget dans Grist pour charger les réunions.";
+
+            "Mode aperçu : ajoutez ce widget dans Grist pour charger les rendez-vous.";
 
     }
 
-    // --------------------------------------------------------
-    // 15. DEMARRAGE
-    // --------------------------------------------------------
+
+    // ========================================================
+    // 20. DEMARRAGE
+    // ========================================================
 
     loadMap();
 
