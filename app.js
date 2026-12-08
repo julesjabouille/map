@@ -30,13 +30,13 @@
     const GEOJSON_URL = "./data/countries.geojson";
 
     const CATEGORY_COLORS = {
-        "Élargissement": "#F2D477",
-        "Elargissement": "#F2D477",
-        "Autres pays à forte maturité numérique": "#C7D9D5",
-        "Divers": "#F3E1D2",
-        "Francophonie": "#FECBCC",
-        "Union européenne": "#CACAFB"
-    };
+  "Elargissement": "#F59E0B",
+  "Élargissement": "#F59E0B",
+  "Autres pays à forte maturité numérique": "#399B87",
+  "Divers": "#E99A55",
+  "Francophonie": "#E96B78",
+  "Union européenne": "#9273DB"
+};
 
     const DEFAULT_COLOR = "#E5E7EB";
 
