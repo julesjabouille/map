@@ -5,7 +5,7 @@
 (() => {
   "use strict";
 
-  const GEOJSON_URL = "https://raw.githubusercontent.com/datasets/geo-countries/main/data/countries.geojson";
+  const GEOJSON_URL = "./data/countries.geojson";
   const CATEGORY_COLORS = [
     "#1d4ed8", "#0f766e", "#b45309", "#7c3aed", "#be123c",
     "#0369a1", "#4d7c0f", "#a21caf", "#c2410c", "#475569",
