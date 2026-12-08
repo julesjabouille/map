@@ -13,8 +13,7 @@
    - Coloration par catégorie
    - Clic sur un pays : historique des rendez-vous
    - Clic sur un rendez-vous : popup détaillé compact
-   - Recherche et filtres
-   - Navigation vers la ligne Grist
+   - Recherche textuelle dans les rendez-vous
    - Actualisation automatique des données
 
    GeoJSON : ./data/countries.geojson
@@ -32,6 +31,7 @@
 
     const CATEGORY_COLORS = {
         "Élargissement": "#F2D477",
+        "Elargissement": "#F2D477",
         "Autres pays à forte maturité numérique": "#C7D9D5",
         "Divers": "#F3E1D2",
         "Francophonie": "#FECBCC",
@@ -91,14 +91,12 @@
     // ========================================================
 
     function injectStyles() {
-
         if ($("dsfr-widget-styles")) return;
 
         const style = document.createElement("style");
         style.id = "dsfr-widget-styles";
 
         style.textContent = `
-
             :root {
                 --dsfr-blue: #000091;
                 --dsfr-blue-hover: #1212FF;
@@ -219,10 +217,9 @@
                 margin: 5px 0 10px;
             }
 
-            /* Filtres */
+            /* Recherche textuelle */
 
-            #event-search,
-            #category-filter {
+            #event-search {
                 box-sizing: border-box;
                 width: 100%;
                 min-height: 38px;
@@ -233,30 +230,15 @@
                 padding: 7px 10px;
                 font-size: 12px;
                 font-family: inherit;
+                margin: 12px 0;
             }
 
-            #event-search:focus,
-            #category-filter:focus {
+            #event-search:focus {
                 outline: 2px solid #0A76F6;
                 outline-offset: 2px;
             }
 
-            .dsfr-filter-row {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 9px;
-                margin: 12px 0;
-            }
-
-            .dsfr-filter-label {
-                display: block;
-                font-size: 11px;
-                font-weight: 700;
-                margin-bottom: 5px;
-                color: #3A3A3A;
-            }
-
-            /* Boutons */
+            /* Bouton de réinitialisation */
 
             #reset-selection {
                 background: transparent;
@@ -273,7 +255,7 @@
                 background: #EEEEFF;
             }
 
-            /* Historique */
+            /* Historique des rendez-vous */
 
             #events {
                 display: flex;
@@ -360,7 +342,7 @@
                 font-size: 12px;
             }
 
-            /* POPUP COMPACT */
+            /* Popup compact */
 
             #meeting-modal {
                 position: fixed;
@@ -447,7 +429,7 @@
             }
 
             .meeting-modal-body {
-                padding: 7px 18px 12px;
+                padding: 7px 18px 16px;
             }
 
             .meeting-fields-grid {
@@ -488,36 +470,9 @@
                 font-style: italic;
             }
 
-            .meeting-modal-footer {
-                position: sticky;
-                bottom: 0;
-                display: flex;
-                justify-content: flex-end;
-                gap: 8px;
-                padding: 10px 18px;
-                border-top: 1px solid #DDDDDD;
-                background: #FFFFFF;
-            }
-
-            .meeting-grist-button {
-                border: 0;
-                border-radius: 3px;
-                background: #000091;
-                color: #FFFFFF;
-                padding: 8px 12px;
-                font-size: 11px;
-                font-weight: 600;
-                cursor: pointer;
-            }
-
-            .meeting-grist-button:hover {
-                background: #1212FF;
-            }
-
             /* Responsive */
 
             @media (max-width: 550px) {
-
                 .meeting-fields-grid {
                     grid-template-columns: 1fr;
                 }
@@ -529,17 +484,10 @@
                 .meeting-modal-content {
                     max-height: 90vh;
                 }
-
-                .dsfr-filter-row {
-                    grid-template-columns: 1fr;
-                }
-
             }
-
         `;
 
         document.head.appendChild(style);
-
     }
 
     // ========================================================
@@ -560,13 +508,11 @@
     }
 
     function cellText(value) {
-
         if (value === null || value === undefined) {
             return "";
         }
 
         if (Array.isArray(value)) {
-
             if (value[0] === "L") {
                 return value.slice(1)
                     .map(cellText)
@@ -587,7 +533,6 @@
     }
 
     function parseIsoCodes(value) {
-
         const raw = cellText(value).toUpperCase();
 
         return [...new Set(
@@ -596,7 +541,6 @@
     }
 
     function parseDate(value) {
-
         if (value === null || value === undefined || value === "") {
             return null;
         }
@@ -604,25 +548,20 @@
         let date;
 
         if (typeof value === "number") {
-
             // Grist stocke les dates en secondes Unix.
             const milliseconds = Math.abs(value) > 1e12
                 ? value
                 : value * 1000;
 
             date = new Date(milliseconds);
-
         } else {
-
             date = new Date(value);
-
         }
 
         return Number.isNaN(date.getTime()) ? null : date;
     }
 
     function formatDate(value) {
-
         const date = parseDate(value);
 
         if (!date) return "Date non renseignée";
@@ -641,9 +580,7 @@
     }
 
     function getCountryIso(properties) {
-
         for (const key of ISO_KEYS) {
-
             const value = String(
                 properties?.[key] ?? ""
             ).toUpperCase();
@@ -657,7 +594,6 @@
     }
 
     function getCountryName(properties) {
-
         for (const key of NAME_KEYS) {
             if (properties?.[key]) {
                 return String(properties[key]);
@@ -672,35 +608,27 @@
     // ========================================================
 
     function buildCountryIndex() {
-
         const index = new Map();
 
         records.forEach(record => {
-
             parseIsoCodes(record.ISO).forEach(iso => {
-
                 if (!index.has(iso)) {
                     index.set(iso, []);
                 }
 
                 index.get(iso).push(record);
-
             });
-
         });
 
         return index;
     }
 
     function getLatestMeeting(countryRecords) {
-
         return [...countryRecords].sort((a, b) => {
-
             const da = parseDate(a.Date)?.getTime() ?? -Infinity;
             const db = parseDate(b.Date)?.getTime() ?? -Infinity;
 
             return db - da;
-
         })[0];
     }
 
@@ -709,7 +637,6 @@
     // ========================================================
 
     function assignCategoryColors() {
-
         const categories = [
             ...new Set(
                 records.map(getCategory).filter(Boolean)
@@ -719,28 +646,14 @@
         categoryColors = new Map();
 
         categories.forEach(category => {
-
             categoryColors.set(
                 category,
                 CATEGORY_COLORS[category] || DEFAULT_COLOR
             );
-
         });
 
-        if ($("category-filter")) {
-
-            $("category-filter").innerHTML =
-                '<option value="">Toutes les catégories</option>' +
-                categories.map(category => `
-                    <option value="${escapeHTML(category)}">
-                        ${escapeHTML(category)}
-                    </option>
-                `).join("");
-
-        }
-
+        // La légende est conservée.
         if ($("legend")) {
-
             $("legend").innerHTML = categories.map(category => `
                 <span class="legend-item">
                     <span class="swatch"
@@ -749,7 +662,6 @@
                     ${escapeHTML(category)}
                 </span>
             `).join("");
-
         }
     }
 
@@ -758,7 +670,6 @@
     // ========================================================
 
     function styleFeature(feature) {
-
         const iso = getCountryIso(feature.properties);
         const meetings = countryIndex.get(iso) || [];
 
@@ -781,7 +692,6 @@
     }
 
     function refreshMap() {
-
         if (geoLayer) {
             geoLayer.setStyle(styleFeature);
         }
@@ -802,14 +712,13 @@
     // ========================================================
 
     function selectCountry(iso, name) {
-
         selectedIso = iso;
 
         const meetings = countryIndex.get(iso) || [];
 
         $("country-title").textContent = name || "Pays";
 
-        // Pas de code ISO3 affiché.
+        // Aucun code ISO3 n'est affiché.
         $("country-meta").textContent =
             `${meetings.length} rendez-vous enregistré(s)`;
 
@@ -817,7 +726,6 @@
             `${name} · ${meetings.length} rendez-vous`;
 
         $("event-search").value = "";
-        $("category-filter").value = "";
 
         renderEvents(meetings);
         refreshMap();
@@ -828,29 +736,20 @@
     // ========================================================
 
     function renderEvents(countryRecords) {
-
         const query = $("event-search")
             .value.trim().toLocaleLowerCase("fr");
 
-        const category = $("category-filter").value;
-
         const filtered = [...countryRecords]
-
             .filter(record => {
-
                 const content = FIELDS
                     .map(([, key]) => cellText(record[key]))
                     .join(" ")
                     .toLocaleLowerCase("fr");
 
-                return (
-                    (!query || content.includes(query)) &&
-                    (!category || getCategory(record) === category)
-                );
+                // Seule la recherche textuelle est appliquée.
+                return !query || content.includes(query);
             })
-
             .sort((a, b) => {
-
                 const da = parseDate(a.Date)?.getTime() ?? -Infinity;
                 const db = parseDate(b.Date)?.getTime() ?? -Infinity;
 
@@ -858,13 +757,12 @@
             });
 
         if (!filtered.length) {
-
             $("events").className = "events empty";
 
             $("events").innerHTML = `
                 <p>
                     ${countryRecords.length
-                        ? "Aucun rendez-vous ne correspond aux filtres."
+                        ? "Aucun rendez-vous ne correspond à votre recherche."
                         : "Aucun rendez-vous enregistré pour ce pays."
                     }
                 </p>
@@ -876,7 +774,6 @@
         $("events").className = "events";
 
         $("events").innerHTML = filtered.map((record, index) => {
-
             const title =
                 cellText(record.Sujets) ||
                 cellText(record.Organisation) ||
@@ -927,9 +824,7 @@
         $("events")
             .querySelectorAll(".event-card")
             .forEach(card => {
-
                 const open = () => {
-
                     const index = Number(card.dataset.eventIndex);
                     const record = filtered[index];
 
@@ -939,7 +834,6 @@
                 card.addEventListener("click", open);
 
                 card.addEventListener("keydown", event => {
-
                     if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
                         open();
@@ -953,7 +847,6 @@
     // ========================================================
 
     function createMeetingPopup() {
-
         if ($("meeting-modal")) return;
 
         const modal = document.createElement("div");
@@ -967,7 +860,6 @@
                  aria-labelledby="meeting-modal-title">
 
                 <div class="meeting-modal-header">
-
                     <div>
                         <div class="meeting-modal-kicker">
                             Détail du rendez-vous
@@ -984,21 +876,12 @@
                         aria-label="Fermer la fenêtre">
                         ×
                     </button>
-
                 </div>
 
                 <div class="meeting-modal-body">
                     <div class="meeting-fields-grid"
                          id="meeting-modal-body">
                     </div>
-                </div>
-
-                <div class="meeting-modal-footer">
-                    <button
-                        class="meeting-grist-button"
-                        id="meeting-grist-button">
-                        Retrouver dans Grist ↗
-                    </button>
                 </div>
 
             </div>
@@ -1025,7 +908,6 @@
     // ========================================================
 
     function openMeetingPopup(record) {
-
         createMeetingPopup();
 
         const title =
@@ -1037,7 +919,6 @@
 
         $("meeting-modal-body").innerHTML =
             FIELDS.map(([label, key]) => {
-
                 let value = record[key];
 
                 if (key === "Date") {
@@ -1056,7 +937,6 @@
 
                 return `
                     <div class="meeting-field ${fullWidth ? "full" : ""}">
-
                         <div class="meeting-field-label">
                             ${escapeHTML(label)}
                         </div>
@@ -1067,24 +947,9 @@
                                 : '<span class="meeting-empty">Non renseigné</span>'
                             }
                         </div>
-
                     </div>
                 `;
             }).join("");
-
-        $("meeting-grist-button").onclick = () => {
-
-            const rowId = Number(record.id);
-
-            if (
-                Number.isInteger(rowId) &&
-                rowId > 0 &&
-                window.grist &&
-                typeof window.grist.setCursorPos === "function"
-            ) {
-                window.grist.setCursorPos({ rowId });
-            }
-        };
 
         $("meeting-modal").classList.add("visible");
     }
@@ -1094,7 +959,6 @@
     // ========================================================
 
     function closeMeetingPopup() {
-
         const modal = $("meeting-modal");
 
         if (modal) {
@@ -1107,7 +971,6 @@
     // ========================================================
 
     function initializeMap(geojson) {
-
         if (leafletMap) {
             leafletMap.remove();
             leafletMap = null;
@@ -1134,8 +997,7 @@
 
         leafletMap.setView([22, 8], 2);
 
-        // Fond cartographique
-
+        // Fond cartographique OpenStreetMap.
         L.tileLayer(
             "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
             {
@@ -1144,14 +1006,11 @@
             }
         ).addTo(leafletMap);
 
-        // Frontières des pays
-
+        // Frontières des pays.
         geoLayer = L.geoJSON(geojson, {
-
             style: styleFeature,
 
             onEachFeature: (feature, layer) => {
-
                 const iso = getCountryIso(feature.properties);
                 const name = getCountryName(feature.properties);
 
@@ -1171,7 +1030,6 @@
                 );
 
                 layer.on("mouseover", () => {
-
                     if (iso !== selectedIso) {
                         layer.setStyle({
                             weight: 1.8,
@@ -1190,13 +1048,11 @@
                 });
 
                 layer.on("click", () => {
-
                     if (iso) {
                         selectCountry(iso, name);
                     }
                 });
             }
-
         }).addTo(leafletMap);
 
         setTimeout(() => {
@@ -1213,9 +1069,7 @@
     // ========================================================
 
     async function loadMap() {
-
         try {
-
             $("status").textContent =
                 "Chargement des frontières des pays…";
 
@@ -1241,7 +1095,6 @@
                 "Carte chargée. Sélectionnez un pays.";
 
         } catch (error) {
-
             console.error("Erreur carte :", error);
 
             $("status").textContent =
@@ -1256,7 +1109,6 @@
     // ========================================================
 
     function updateRecords(data) {
-
         records = Array.isArray(data) ? data : [];
 
         countryIndex = buildCountryIndex();
@@ -1266,7 +1118,6 @@
         refreshMap();
 
         if (selectedIso) {
-
             const country = countryFeatures.get(selectedIso);
 
             selectCountry(
@@ -1280,18 +1131,10 @@
     }
 
     // ========================================================
-    // 16. EVENEMENTS DES FILTRES
+    // 16. EVENEMENTS DE RECHERCHE
     // ========================================================
 
     $("event-search").addEventListener("input", () => {
-
-        if (selectedIso) {
-            renderEvents(countryIndex.get(selectedIso) || []);
-        }
-    });
-
-    $("category-filter").addEventListener("change", () => {
-
         if (selectedIso) {
             renderEvents(countryIndex.get(selectedIso) || []);
         }
@@ -1302,7 +1145,6 @@
     // ========================================================
 
     $("reset-selection").addEventListener("click", () => {
-
         selectedIso = null;
 
         $("country-title").textContent =
@@ -1315,7 +1157,6 @@
             "Cliquez sur un pays pour consulter son historique.";
 
         $("event-search").value = "";
-        $("category-filter").value = "";
 
         $("events").className = "events empty";
 
@@ -1334,13 +1175,10 @@
     // ========================================================
 
     function start() {
-
         injectStyles();
 
-        // Connexion à Grist
-
+        // Connexion à Grist.
         if (window.grist) {
-
             grist.ready({
                 requiredAccess: "read table"
             });
@@ -1348,10 +1186,8 @@
             grist.onRecords(updateRecords);
 
         } else {
-
             $("status").textContent =
                 "Mode aperçu : ajoutez le widget dans Grist pour charger les données.";
-
         }
 
         loadMap();
