@@ -65,7 +65,7 @@
         ["Organisation", "Organisation"],
         ["Sujets", "Sujets"],
         ["Niveau", "Niveau"],
-        ["Participants", "Participants"],
+        ["Participants2", "Participants"],
         ["Contacts", "Contacts"],
         ["Actions", "Actions"]
     ];
@@ -1110,8 +1110,8 @@
                         <input id="new-event-level" name="Niveau" type="text">
                     </div>
                     <div class="new-event-field">
-                        <label for="new-event-participants">Participants</label>
-                        <textarea id="new-event-participants" name="Participants"></textarea>
+                        <label for="new-event-participants">Participants2</label>
+                        <textarea id="new-event-participants" name="Participants2"></textarea>
                     </div>
                     <div class="new-event-field">
                         <label for="new-event-contacts">Contacts</label>
