@@ -61,7 +61,7 @@
     const FIELDS = [
         ["Date", "Date"],
         ["Pays", "Pays"],
-        ["Catégorie", "Catégorie"],
+        ["Categorie", "Categorie"],
         ["Organisation", "Organisation"],
         ["Sujets", "Sujets"],
         ["Niveau", "Niveau"],
@@ -766,7 +766,7 @@
 
     function getCategory(record) {
         return cellText(
-            record["Catégorie"] ?? record["Categorie"]
+            record["Categorie"] ?? record["Categorie"]
         );
     }
 
@@ -1089,8 +1089,8 @@
                         <input id="new-event-date" name="Date" type="date" required>
                     </div>
                     <div class="new-event-field">
-                        <label for="new-event-category">Catégorie</label>
-                        <select id="new-event-category" name="Catégorie" required></select>
+                        <label for="new-event-category">Categorie</label>
+                        <select id="new-event-category" name="Categorie" required></select>
                     </div>
                     <div class="new-event-field full">
                         <label for="new-event-country">Pays</label>
@@ -1191,7 +1191,7 @@
         const fields = {
             Date: dateSeconds,
             Pays: ["L", ...countryIds],
-            "Catégorie": categoryId,
+            "Categorie": categoryId,
             Organisation: $("new-event-organisation").value.trim(),
             Sujets: subjectValue ? Number(subjectValue) : null,
             Niveau: $("new-event-level").value.trim(),
