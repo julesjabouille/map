@@ -5,62 +5,108 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Suivi des relations par pays</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+
+  <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin="">
+
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
+
   <header class="topbar">
     <div>
       <div class="eyebrow">SUIVI DES RÉUNIONS</div>
       <h1>Relations par pays</h1>
       <p class="subtitle">Cartographie des échanges et historique des événements</p>
     </div>
+
     <div class="stats">
-      <div class="stat"><strong id="country-count">—</strong><span>pays suivis</span></div>
-      <div class="stat"><strong id="meeting-count">—</strong><span>réunions</span></div>
+      <div class="stat">
+        <strong id="country-count">—</strong>
+        <span>pays suivis</span>
+      </div>
+      <div class="stat">
+        <strong id="meeting-count">—</strong>
+        <span>réunions</span>
+      </div>
     </div>
   </header>
 
   <main class="layout">
+
     <section class="map-column">
+
       <div class="map-toolbar">
         <div>
           <h2>Carte du monde</h2>
           <p id="map-hint">Cliquez sur un pays pour consulter son historique.</p>
         </div>
-        <button id="reset-selection" class="secondary-button" type="button">Réinitialiser</button>
+
+        <button id="reset-selection"
+                class="secondary-button"
+                type="button">
+          Réinitialiser
+        </button>
       </div>
-      <div id="map" role="application" aria-label="Carte interactive des pays"></div>
+
+      <div id="map"
+           role="application"
+           aria-label="Carte interactive des pays">
+      </div>
+
       <div id="legend" class="legend"></div>
-      <div id="status" class="status" aria-live="polite">Connexion à Grist…</div>
+
+      <div id="status"
+           class="status"
+           aria-live="polite">
+        Connexion à Grist…
+      </div>
+
     </section>
 
     <aside class="history-column">
+
       <div class="history-heading">
         <div class="eyebrow">HISTORIQUE</div>
         <h2 id="country-title">Sélectionnez un pays</h2>
-        <p id="country-meta" class="muted">Les événements associés apparaîtront ici.</p>
+        <p id="country-meta" class="muted">
+          Les événements associés apparaîtront ici.
+        </p>
       </div>
 
       <div class="history-controls">
-        <button id="new-event-button" class="primary-button" type="button" disabled>
+
+        <button id="new-event-button"
+                class="primary-button"
+                type="button"
+                disabled>
           + Nouvel événement
         </button>
-        <input id="event-search" type="search"
+
+        <input id="event-search"
+               type="search"
                placeholder="Rechercher dans les événements…"
                aria-label="Rechercher dans les événements">
+
       </div>
 
       <div id="events" class="events empty">
         <div class="empty-icon">◎</div>
         <p>Choisissez un pays sur la carte pour afficher les réunions correspondantes.</p>
       </div>
+
     </aside>
+
   </main>
 
-  <!-- Modale de création d'un événement -->
-  <div id="event-modal" class="modal" aria-hidden="true">
+  <!-- MODALE DE CRÉATION D'UN ÉVÉNEMENT -->
+  <!-- hidden garantit que le formulaire ne s'affiche pas en bas de page -->
+
+  <div id="event-modal" class="modal" aria-hidden="true" hidden>
+
     <div class="modal-backdrop" data-close-modal></div>
 
     <section class="modal-dialog"
@@ -69,84 +115,127 @@
              aria-labelledby="event-modal-title">
 
       <div class="modal-header">
+
         <div>
           <div class="eyebrow">HISTORIQUE DES RELATIONS</div>
           <h2 id="event-modal-title">Nouvel événement</h2>
         </div>
-        <button id="close-event-modal" class="modal-close"
-                type="button" aria-label="Fermer">×</button>
+
+        <button id="close-event-modal"
+                class="modal-close"
+                type="button"
+                aria-label="Fermer">
+          ×
+        </button>
+
       </div>
 
       <form id="event-form">
+
         <div class="modal-body">
 
           <div class="form-field">
             <label for="event-date">Date</label>
-            <input id="event-date" name="Date" type="date" required>
+            <input id="event-date"
+                   name="Date"
+                   type="date"
+                   required>
           </div>
 
           <div class="form-field">
             <label for="event-country">Pays</label>
-            <select id="event-country" name="Pays" multiple required></select>
+            <select id="event-country"
+                    name="Pays"
+                    multiple
+                    required>
+            </select>
             <small>Plusieurs pays peuvent être sélectionnés.</small>
           </div>
 
           <div class="form-field">
             <label for="event-category">Catégorie</label>
-            <select id="event-category" name="Catégorie" required>
+            <select id="event-category"
+                    name="Categorie"
+                    required>
               <option value="">Sélectionner une catégorie</option>
             </select>
           </div>
 
           <div class="form-field">
             <label for="event-organisation">Organisation</label>
-            <input id="event-organisation" name="Organisation" type="text">
+            <input id="event-organisation"
+                   name="Organisation"
+                   type="text">
           </div>
 
           <div class="form-field">
             <label for="event-subject">Sujets</label>
-            <select id="event-subject" name="Sujets">
+            <select id="event-subject"
+                    name="Sujets">
               <option value="">Sélectionner un sujet</option>
             </select>
           </div>
 
           <div class="form-field">
             <label for="event-level">Niveau</label>
-            <input id="event-level" name="Niveau" type="text">
+            <input id="event-level"
+                   name="Niveau"
+                   type="text">
           </div>
 
           <div class="form-field">
             <label for="event-participants">Participants</label>
-            <textarea id="event-participants" name="Participants" rows="2"></textarea>
+            <textarea id="event-participants"
+                      name="Participants"
+                      rows="2"></textarea>
           </div>
 
           <div class="form-field">
             <label for="event-contacts">Contacts</label>
-            <textarea id="event-contacts" name="Contacts" rows="2"></textarea>
+            <textarea id="event-contacts"
+                      name="Contacts"
+                      rows="2"></textarea>
           </div>
 
           <div class="form-field">
             <label for="event-actions">Actions</label>
-            <textarea id="event-actions" name="Actions" rows="3"></textarea>
+            <textarea id="event-actions"
+                      name="Actions"
+                      rows="3"></textarea>
           </div>
 
         </div>
 
         <div class="modal-footer">
-          <button id="cancel-event-modal" class="secondary-button" type="button">
+
+          <button id="cancel-event-modal"
+                  class="secondary-button"
+                  type="button">
             Annuler
           </button>
-          <button id="save-event-button" class="primary-button" type="submit">
+
+          <button id="save-event-button"
+                  class="primary-button"
+                  type="submit">
             Enregistrer
           </button>
+
         </div>
+
       </form>
+
     </section>
+
   </div>
 
   <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+          crossorigin="">
+  </script>
+
   <script src="app.js"></script>
+
 </body>
 </html>
