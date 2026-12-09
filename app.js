@@ -1195,7 +1195,7 @@
             Organisation: $("new-event-organisation").value.trim(),
             Sujets: subjectValue ? Number(subjectValue) : null,
             Niveau: $("new-event-level").value.trim(),
-            Participants: $("new-event-participants").value.trim(),
+            Participants2: $("new-event-participants").value.trim(),
             Contacts: $("new-event-contacts").value.trim(),
             Actions: $("new-event-actions").value.trim()
         };
