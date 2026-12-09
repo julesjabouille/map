@@ -31,11 +31,11 @@
     const GEOJSON_URL = "./data/countries.geojson";
 
     const CATEGORY_COLORS = {
-        "Élargissement": "#F59E0B",
+        "Élargissement": "#9273DB",
         "Autres pays à forte maturité numérique": "#399B87",
         "Divers": "#E99A55",
         "Francophonie": "#E96B78",
-        "Union européenne": "#9273DB"
+        "Union européenne": "#1A5FB4"
     };
 
     const DEFAULT_COLOR = "#E5E7EB";
