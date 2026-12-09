@@ -13,7 +13,8 @@
    - Coloration par catégorie
    - Clic sur un pays : historique des rendez-vous
    - Clic sur un rendez-vous : popup détaillé compact
-   - Recherche textuelle dans les rendez-vous
+   - Recherche dans les événements
+   - Création d’un événement dans Grist
    - Actualisation automatique des données
 
    GeoJSON : ./data/countries.geojson
@@ -30,13 +31,12 @@
     const GEOJSON_URL = "./data/countries.geojson";
 
     const CATEGORY_COLORS = {
-  "Elargissement": "#F59E0B",
-  "Élargissement": "#F59E0B",
-  "Autres pays à forte maturité numérique": "#399B87",
-  "Divers": "#E99A55",
-  "Francophonie": "#E96B78",
-  "Union européenne": "#9273DB"
-};
+        "Élargissement": "#F59E0B",
+        "Autres pays à forte maturité numérique": "#399B87",
+        "Divers": "#E99A55",
+        "Francophonie": "#E96B78",
+        "Union européenne": "#9273DB"
+    };
 
     const DEFAULT_COLOR = "#E5E7EB";
 
@@ -82,7 +82,14 @@
     let geoLayer = null;
 
     let selectedIso = null;
+    let selectedCountryName = "";
     let countryFeatures = new Map();
+
+    let referenceData = {
+        pays: [],
+        categories: [],
+        sujets: []
+    };
 
     const $ = id => document.getElementById(id);
 
@@ -91,12 +98,14 @@
     // ========================================================
 
     function injectStyles() {
+
         if ($("dsfr-widget-styles")) return;
 
         const style = document.createElement("style");
         style.id = "dsfr-widget-styles";
 
         style.textContent = `
+
             :root {
                 --dsfr-blue: #000091;
                 --dsfr-blue-hover: #1212FF;
@@ -217,7 +226,7 @@
                 margin: 5px 0 10px;
             }
 
-            /* Recherche textuelle */
+            /* Filtres */
 
             #event-search {
                 box-sizing: border-box;
@@ -230,7 +239,6 @@
                 padding: 7px 10px;
                 font-size: 12px;
                 font-family: inherit;
-                margin: 12px 0;
             }
 
             #event-search:focus {
@@ -238,7 +246,22 @@
                 outline-offset: 2px;
             }
 
-            /* Bouton de réinitialisation */
+            .dsfr-filter-row {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 9px;
+                margin: 12px 0;
+            }
+
+            .dsfr-filter-label {
+                display: block;
+                font-size: 11px;
+                font-weight: 700;
+                margin-bottom: 5px;
+                color: #3A3A3A;
+            }
+
+            /* Boutons */
 
             #reset-selection {
                 background: transparent;
@@ -255,14 +278,10 @@
                 background: #EEEEFF;
             }
 
-            /* Historique des rendez-vous */
+            /* Historique */
 
-            #events {
-                display: flex;
-                flex-direction: column;
-                gap: 9px;
-                margin-top: 12px;
-            }
+            #events { margin-top: 12px; }
+            .events-list { display: flex; flex-direction: column; gap: 9px; }
 
             .event-card {
                 background: #FFFFFF;
@@ -342,7 +361,7 @@
                 font-size: 12px;
             }
 
-            /* Popup compact */
+            /* POPUP COMPACT */
 
             #meeting-modal {
                 position: fixed;
@@ -429,7 +448,7 @@
             }
 
             .meeting-modal-body {
-                padding: 7px 18px 16px;
+                padding: 7px 18px 12px;
             }
 
             .meeting-fields-grid {
@@ -470,9 +489,166 @@
                 font-style: italic;
             }
 
+            .meeting-modal-footer {
+                position: sticky;
+                bottom: 0;
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+                padding: 10px 18px;
+                border-top: 1px solid #DDDDDD;
+                background: #FFFFFF;
+            }
+
+            .meeting-grist-button {
+                border: 0;
+                border-radius: 3px;
+                background: #000091;
+                color: #FFFFFF;
+                padding: 8px 12px;
+                font-size: 11px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+
+            .meeting-grist-button:hover {
+                background: #1212FF;
+            }
+
+            /* Création d'un événement */
+
+            .events-toolbar {
+                display: flex;
+                justify-content: flex-end;
+                margin: 12px 0 4px;
+            }
+
+            .new-event-button {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                border: 0;
+                border-radius: 4px;
+                background: #000091;
+                color: #FFFFFF;
+                padding: 9px 13px;
+                font: 600 12px Marianne, Arial, sans-serif;
+                cursor: pointer;
+            }
+
+            .new-event-button:hover { background: #1212FF; }
+            .new-event-button:disabled { opacity: .55; cursor: wait; }
+
+            #new-event-modal {
+                position: fixed;
+                inset: 0;
+                z-index: 11000;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 12px;
+                background: rgba(0,0,0,.48);
+            }
+
+            #new-event-modal.visible { display: flex; }
+
+            .new-event-content {
+                width: 100%;
+                max-width: 650px;
+                max-height: 88vh;
+                overflow-y: auto;
+                background: #FFFFFF;
+                border-radius: 4px;
+                box-shadow: 0 8px 32px rgba(0,0,0,.22);
+            }
+
+            .new-event-header {
+                position: sticky;
+                top: 0;
+                z-index: 2;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 15px 20px;
+                border-bottom: 1px solid #DDDDDD;
+                background: #FFFFFF;
+            }
+
+            .new-event-header h2 {
+                margin: 0;
+                color: #161616;
+                font-size: 17px;
+            }
+
+            .new-event-form {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 13px 18px;
+                padding: 17px 20px;
+            }
+
+            .new-event-field { min-width: 0; }
+            .new-event-field.full { grid-column: 1 / -1; }
+            .new-event-field label {
+                display: block;
+                margin-bottom: 5px;
+                color: #3A3A3A;
+                font-size: 11px;
+                font-weight: 700;
+            }
+
+            .new-event-field input,
+            .new-event-field select,
+            .new-event-field textarea {
+                box-sizing: border-box;
+                width: 100%;
+                min-height: 38px;
+                border: 1px solid #929292;
+                border-radius: 4px;
+                padding: 8px 10px;
+                color: #161616;
+                background: #FFFFFF;
+                font: 12px Marianne, Arial, sans-serif;
+            }
+
+            .new-event-field select[multiple] { min-height: 112px; }
+            .new-event-field textarea { min-height: 76px; resize: vertical; }
+            .new-event-field input:focus,
+            .new-event-field select:focus,
+            .new-event-field textarea:focus {
+                outline: 2px solid #0A76F6;
+                outline-offset: 1px;
+            }
+
+            .new-event-help { margin-top: 4px; color: #666; font-size: 10px; }
+            .new-event-error { grid-column: 1 / -1; color: #CE0500; font-size: 11px; }
+            .new-event-footer {
+                position: sticky;
+                bottom: 0;
+                display: flex;
+                justify-content: flex-end;
+                gap: 9px;
+                padding: 12px 20px;
+                border-top: 1px solid #DDDDDD;
+                background: #FFFFFF;
+            }
+
+            .new-event-cancel,
+            .new-event-save {
+                border-radius: 4px;
+                padding: 9px 14px;
+                font-size: 11px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+            .new-event-cancel { border: 1px solid #000091; color: #000091; background: white; }
+            .new-event-save { border: 1px solid #000091; color: white; background: #000091; }
+            .new-event-save:disabled { opacity: .55; cursor: wait; }
+
             /* Responsive */
 
             @media (max-width: 550px) {
+
                 .meeting-fields-grid {
                     grid-template-columns: 1fr;
                 }
@@ -484,10 +660,16 @@
                 .meeting-modal-content {
                     max-height: 90vh;
                 }
+
+                .new-event-form { grid-template-columns: 1fr; }
+                .new-event-field.full { grid-column: auto; }
+
             }
+
         `;
 
         document.head.appendChild(style);
+
     }
 
     // ========================================================
@@ -508,11 +690,13 @@
     }
 
     function cellText(value) {
+
         if (value === null || value === undefined) {
             return "";
         }
 
         if (Array.isArray(value)) {
+
             if (value[0] === "L") {
                 return value.slice(1)
                     .map(cellText)
@@ -533,6 +717,7 @@
     }
 
     function parseIsoCodes(value) {
+
         const raw = cellText(value).toUpperCase();
 
         return [...new Set(
@@ -541,6 +726,7 @@
     }
 
     function parseDate(value) {
+
         if (value === null || value === undefined || value === "") {
             return null;
         }
@@ -548,20 +734,25 @@
         let date;
 
         if (typeof value === "number") {
+
             // Grist stocke les dates en secondes Unix.
             const milliseconds = Math.abs(value) > 1e12
                 ? value
                 : value * 1000;
 
             date = new Date(milliseconds);
+
         } else {
+
             date = new Date(value);
+
         }
 
         return Number.isNaN(date.getTime()) ? null : date;
     }
 
     function formatDate(value) {
+
         const date = parseDate(value);
 
         if (!date) return "Date non renseignée";
@@ -580,7 +771,9 @@
     }
 
     function getCountryIso(properties) {
+
         for (const key of ISO_KEYS) {
+
             const value = String(
                 properties?.[key] ?? ""
             ).toUpperCase();
@@ -594,6 +787,7 @@
     }
 
     function getCountryName(properties) {
+
         for (const key of NAME_KEYS) {
             if (properties?.[key]) {
                 return String(properties[key]);
@@ -608,27 +802,35 @@
     // ========================================================
 
     function buildCountryIndex() {
+
         const index = new Map();
 
         records.forEach(record => {
+
             parseIsoCodes(record.ISO).forEach(iso => {
+
                 if (!index.has(iso)) {
                     index.set(iso, []);
                 }
 
                 index.get(iso).push(record);
+
             });
+
         });
 
         return index;
     }
 
     function getLatestMeeting(countryRecords) {
+
         return [...countryRecords].sort((a, b) => {
+
             const da = parseDate(a.Date)?.getTime() ?? -Infinity;
             const db = parseDate(b.Date)?.getTime() ?? -Infinity;
 
             return db - da;
+
         })[0];
     }
 
@@ -637,6 +839,7 @@
     // ========================================================
 
     function assignCategoryColors() {
+
         const categories = [
             ...new Set(
                 records.map(getCategory).filter(Boolean)
@@ -646,14 +849,17 @@
         categoryColors = new Map();
 
         categories.forEach(category => {
+
             categoryColors.set(
                 category,
                 CATEGORY_COLORS[category] || DEFAULT_COLOR
             );
+
         });
 
-        // La légende est conservée.
+
         if ($("legend")) {
+
             $("legend").innerHTML = categories.map(category => `
                 <span class="legend-item">
                     <span class="swatch"
@@ -662,6 +868,7 @@
                     ${escapeHTML(category)}
                 </span>
             `).join("");
+
         }
     }
 
@@ -670,6 +877,7 @@
     // ========================================================
 
     function styleFeature(feature) {
+
         const iso = getCountryIso(feature.properties);
         const meetings = countryIndex.get(iso) || [];
 
@@ -692,6 +900,7 @@
     }
 
     function refreshMap() {
+
         if (geoLayer) {
             geoLayer.setStyle(styleFeature);
         }
@@ -712,19 +921,15 @@
     // ========================================================
 
     function selectCountry(iso, name) {
+
         selectedIso = iso;
+        selectedCountryName = name || "Pays";
 
         const meetings = countryIndex.get(iso) || [];
 
-        $("country-title").textContent = name || "Pays";
-
-        // Aucun code ISO3 n'est affiché.
-        $("country-meta").textContent =
-            `${meetings.length} rendez-vous enregistré(s)`;
-
-        $("map-hint").textContent =
-            `${name} · ${meetings.length} rendez-vous`;
-
+        $("country-title").textContent = selectedCountryName;
+        $("country-meta").textContent = `${meetings.length} rendez-vous enregistré(s)`;
+        $("map-hint").textContent = `${selectedCountryName} · ${meetings.length} rendez-vous`;
         $("event-search").value = "";
 
         renderEvents(meetings);
@@ -736,117 +941,292 @@
     // ========================================================
 
     function renderEvents(countryRecords) {
-        const query = $("event-search")
-            .value.trim().toLocaleLowerCase("fr");
 
+        const query = $("event-search").value.trim().toLocaleLowerCase("fr");
         const filtered = [...countryRecords]
             .filter(record => {
                 const content = FIELDS
                     .map(([, key]) => cellText(record[key]))
                     .join(" ")
                     .toLocaleLowerCase("fr");
-
-                // Seule la recherche textuelle est appliquée.
                 return !query || content.includes(query);
             })
             .sort((a, b) => {
                 const da = parseDate(a.Date)?.getTime() ?? -Infinity;
                 const db = parseDate(b.Date)?.getTime() ?? -Infinity;
-
                 return db - da;
             });
 
+        const events = $("events");
+        events.className = "events";
+        events.innerHTML = `
+            <div class="events-toolbar">
+                <button type="button" class="new-event-button" id="open-new-event">
+                    <span aria-hidden="true">＋</span> Nouvel événement
+                </button>
+            </div>
+            <div id="event-cards"></div>
+        `;
+
+        $("open-new-event").addEventListener("click", openNewEventModal);
+
+        const cards = $("event-cards");
         if (!filtered.length) {
-            $("events").className = "events empty";
-
-            $("events").innerHTML = `
-                <p>
-                    ${countryRecords.length
-                        ? "Aucun rendez-vous ne correspond à votre recherche."
-                        : "Aucun rendez-vous enregistré pour ce pays."
-                    }
-                </p>
-            `;
-
+            cards.className = "events empty";
+            cards.innerHTML = `<p>${countryRecords.length
+                ? "Aucun rendez-vous ne correspond à la recherche."
+                : "Aucun rendez-vous enregistré pour ce pays."
+            }</p>`;
             return;
         }
 
-        $("events").className = "events";
-
-        $("events").innerHTML = filtered.map((record, index) => {
-            const title =
-                cellText(record.Sujets) ||
-                cellText(record.Organisation) ||
-                "Rendez-vous";
-
+        cards.className = "events-list";
+        cards.innerHTML = filtered.map((record, index) => {
+            const title = cellText(record.Sujets) || cellText(record.Organisation) || "Rendez-vous";
             const categoryName = getCategory(record);
-
-            const color =
-                categoryColors.get(categoryName) || DEFAULT_COLOR;
-
+            const color = categoryColors.get(categoryName) || DEFAULT_COLOR;
             return `
-                <article
-                    class="event-card"
-                    data-event-index="${index}"
-                    tabindex="0"
-                    role="button"
-                    aria-label="Afficher le détail du rendez-vous">
-
+                <article class="event-card" data-event-index="${index}"
+                    tabindex="0" role="button" aria-label="Afficher le détail du rendez-vous">
                     <div class="event-top">
-                        <span class="event-date">
-                            ${escapeHTML(formatDate(record.Date))}
-                        </span>
-
-                        <span class="category-pill"
-                            style="background:${color}">
+                        <span class="event-date">${escapeHTML(formatDate(record.Date))}</span>
+                        <span class="category-pill" style="background:${color}">
                             ${escapeHTML(categoryName || "Sans catégorie")}
                         </span>
                     </div>
-
-                    <h3 class="event-title">
-                        ${escapeHTML(title)}
-                    </h3>
-
-                    ${cellText(record.Organisation) ? `
-                        <div class="event-detail">
-                            ${escapeHTML(cellText(record.Organisation))}
-                        </div>
-                    ` : ""}
-
-                    <div class="event-action">
-                        Consulter le rendez-vous →
-                    </div>
-
+                    <h3 class="event-title">${escapeHTML(title)}</h3>
+                    ${cellText(record.Organisation) ? `<div class="event-detail">${escapeHTML(cellText(record.Organisation))}</div>` : ""}
+                    <div class="event-action">Consulter le rendez-vous →</div>
                 </article>
             `;
         }).join("");
 
-        $("events")
-            .querySelectorAll(".event-card")
-            .forEach(card => {
-                const open = () => {
-                    const index = Number(card.dataset.eventIndex);
-                    const record = filtered[index];
-
-                    if (record) openMeetingPopup(record);
-                };
-
-                card.addEventListener("click", open);
-
-                card.addEventListener("keydown", event => {
-                    if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        open();
-                    }
-                });
+        cards.querySelectorAll(".event-card").forEach(card => {
+            const open = () => {
+                const record = filtered[Number(card.dataset.eventIndex)];
+                if (record) openMeetingPopup(record);
+            };
+            card.addEventListener("click", open);
+            card.addEventListener("keydown", event => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    open();
+                }
             });
+        });
     }
+
+    // ========================================================
+    // 10. CREATION D'UN EVENEMENT DANS GRIST
+    // ========================================================
+
+    function normalizeTableRows(data) {
+        if (Array.isArray(data)) return data;
+        if (!data || typeof data !== "object") return [];
+        const keys = Object.keys(data).filter(key => key !== "id");
+        const ids = data.id || [];
+        const length = Math.max(ids.length, ...keys.map(key => Array.isArray(data[key]) ? data[key].length : 0), 0);
+        return Array.from({ length }, (_, i) => {
+            const row = { id: ids[i] };
+            keys.forEach(key => { row[key] = Array.isArray(data[key]) ? data[key][i] : undefined; });
+            return row;
+        });
+    }
+
+    function gristCell(value) {
+        if (Array.isArray(value)) {
+            if (value[0] === "R") return value[2];
+            if (value[0] === "L") return value.slice(1);
+        }
+        return value;
+    }
+
+    async function loadReferenceTables() {
+        if (!window.grist?.docApi?.fetchTable) return;
+        const [pays, categories, sujets] = await Promise.all([
+            grist.docApi.fetchTable("Pays"),
+            grist.docApi.fetchTable("Categories"),
+            grist.docApi.fetchTable("Sujets")
+        ]);
+        referenceData.pays = normalizeTableRows(pays);
+        referenceData.categories = normalizeTableRows(categories);
+        referenceData.sujets = normalizeTableRows(sujets);
+    }
+
+    function fillReferenceSelect(select, rows, selectedIds = []) {
+        select.innerHTML = rows
+            .filter(row => row.id != null && cellText(row.nom))
+            .sort((a, b) => cellText(a.nom).localeCompare(cellText(b.nom), "fr"))
+            .map(row => `<option value="${Number(row.id)}" ${selectedIds.includes(Number(row.id)) ? "selected" : ""}>${escapeHTML(cellText(row.nom))}</option>`)
+            .join("");
+    }
+
+    function findSelectedCountryRow() {
+        const iso = String(selectedIso || "").toUpperCase();
+        const name = String(selectedCountryName || "").trim().toLocaleLowerCase("fr");
+        return referenceData.pays.find(row => {
+            const rowIso = String(
+                row.ISO ?? row.Iso ?? row.iso ?? row.ISO3 ?? row.iso3 ??
+                row.code_iso ?? row.Code_ISO ?? row.CodeISO ?? ""
+            ).toUpperCase();
+            return iso && rowIso === iso;
+        }) || referenceData.pays.find(row => cellText(row.nom).trim().toLocaleLowerCase("fr") === name);
+    }
+
+    function createNewEventModal() {
+        if ($("new-event-modal")) return;
+        const modal = document.createElement("div");
+        modal.id = "new-event-modal";
+        modal.innerHTML = `
+            <section class="new-event-content" role="dialog" aria-modal="true" aria-labelledby="new-event-title">
+                <header class="new-event-header">
+                    <h2 id="new-event-title">Nouvel événement</h2>
+                    <button type="button" class="meeting-modal-close" id="new-event-close" aria-label="Fermer">×</button>
+                </header>
+                <form id="new-event-form" class="new-event-form">
+                    <div class="new-event-field">
+                        <label for="new-event-date">Date</label>
+                        <input id="new-event-date" name="Date" type="date" required>
+                    </div>
+                    <div class="new-event-field">
+                        <label for="new-event-category">Catégorie</label>
+                        <select id="new-event-category" name="Catégorie" required></select>
+                    </div>
+                    <div class="new-event-field full">
+                        <label for="new-event-country">Pays</label>
+                        <select id="new-event-country" name="Pays" multiple required></select>
+                        <div class="new-event-help">Maintenez Ctrl (ou Cmd sur Mac) pour sélectionner plusieurs pays.</div>
+                    </div>
+                    <div class="new-event-field full">
+                        <label for="new-event-organisation">Organisation</label>
+                        <input id="new-event-organisation" name="Organisation" type="text">
+                    </div>
+                    <div class="new-event-field full">
+                        <label for="new-event-subject">Sujets</label>
+                        <select id="new-event-subject" name="Sujets"></select>
+                    </div>
+                    <div class="new-event-field">
+                        <label for="new-event-level">Niveau</label>
+                        <input id="new-event-level" name="Niveau" type="text">
+                    </div>
+                    <div class="new-event-field">
+                        <label for="new-event-participants">Participants</label>
+                        <textarea id="new-event-participants" name="Participants"></textarea>
+                    </div>
+                    <div class="new-event-field">
+                        <label for="new-event-contacts">Contacts</label>
+                        <textarea id="new-event-contacts" name="Contacts"></textarea>
+                    </div>
+                    <div class="new-event-field full">
+                        <label for="new-event-actions">Actions</label>
+                        <textarea id="new-event-actions" name="Actions"></textarea>
+                    </div>
+                    <div id="new-event-error" class="new-event-error" role="alert"></div>
+                </form>
+                <footer class="new-event-footer">
+                    <button type="button" class="new-event-cancel" id="new-event-cancel">Annuler</button>
+                    <button type="submit" form="new-event-form" class="new-event-save" id="new-event-save">Enregistrer</button>
+                </footer>
+            </section>
+        `;
+        document.body.appendChild(modal);
+        $("new-event-close").addEventListener("click", closeNewEventModal);
+        $("new-event-cancel").addEventListener("click", closeNewEventModal);
+        modal.addEventListener("click", event => { if (event.target === modal) closeNewEventModal(); });
+        $("new-event-form").addEventListener("submit", saveNewEvent);
+    }
+
+    async function openNewEventModal() {
+        createNewEventModal();
+        const error = $("new-event-error");
+        error.textContent = "";
+        try {
+            if (!referenceData.pays.length || !referenceData.categories.length || !referenceData.sujets.length) {
+                await loadReferenceTables();
+            }
+            fillReferenceSelect($("new-event-country"), referenceData.pays);
+            fillReferenceSelect($("new-event-category"), referenceData.categories);
+            fillReferenceSelect($("new-event-subject"), referenceData.sujets);
+
+            const country = findSelectedCountryRow();
+            if (country) $("new-event-country").value = String(country.id);
+            $("new-event-date").value = new Date().toISOString().slice(0, 10);
+            $("new-event-modal").classList.add("visible");
+        } catch (err) {
+            error.textContent = "Impossible de charger les listes de référence : " + err.message;
+            $("new-event-modal").classList.add("visible");
+        }
+    }
+
+    function closeNewEventModal() {
+        $("new-event-modal")?.classList.remove("visible");
+    }
+
+    async function saveNewEvent(event) {
+        event.preventDefault();
+        const saveButton = $("new-event-save");
+        const error = $("new-event-error");
+        error.textContent = "";
+
+        if (!window.grist?.docApi?.applyUserActions) {
+            error.textContent = "L'enregistrement est disponible uniquement dans le widget Grist.";
+            return;
+        }
+
+        const countryIds = [...$("new-event-country").selectedOptions].map(option => Number(option.value)).filter(Number.isInteger);
+        const categoryId = Number($("new-event-category").value);
+        const subjectValue = $("new-event-subject").value;
+        const dateValue = $("new-event-date").value;
+
+        if (!dateValue || !countryIds.length || !Number.isInteger(categoryId) || categoryId <= 0) {
+            error.textContent = "Renseignez au minimum la date, le pays et la catégorie.";
+            return;
+        }
+
+        // Les dates Grist sont exprimées en secondes Unix.
+        const [year, month, day] = dateValue.split("-").map(Number);
+        const dateSeconds = Math.floor(Date.UTC(year, month - 1, day) / 1000);
+        const countryRows = countryIds.map(id => referenceData.pays.find(row => Number(row.id) === id)).filter(Boolean);
+        const isoCodes = countryRows.map(row => String(row.ISO ?? row.Iso ?? row.iso ?? "").toUpperCase()).filter(Boolean);
+        const fields = {
+            Date: dateSeconds,
+            Pays: ["L", ...countryIds],
+            "Catégorie": categoryId,
+            Organisation: $("new-event-organisation").value.trim(),
+            Sujets: subjectValue ? Number(subjectValue) : null,
+            Niveau: $("new-event-level").value.trim(),
+            Participants: $("new-event-participants").value.trim(),
+            Contacts: $("new-event-contacts").value.trim(),
+            Actions: $("new-event-actions").value.trim()
+        };
+        if (isoCodes.length) fields.ISO = isoCodes.join(", ");
+
+        saveButton.disabled = true;
+        saveButton.textContent = "Enregistrement…";
+        try {
+            await grist.docApi.applyUserActions([["AddRecord", "Suivi", null, fields]]);
+            closeNewEventModal();
+            $("new-event-form").reset();
+            // La souscription onRecords actualise la liste automatiquement.
+            $("status").textContent = "Événement ajouté dans Suivi.";
+        } catch (err) {
+            error.textContent = "Échec de l'enregistrement : " + (err?.message || String(err));
+        } finally {
+            saveButton.disabled = false;
+            saveButton.textContent = "Enregistrer";
+        }
+    }
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeNewEventModal();
+    });
 
     // ========================================================
     // 10. POPUP COMPACT
     // ========================================================
 
     function createMeetingPopup() {
+
         if ($("meeting-modal")) return;
 
         const modal = document.createElement("div");
@@ -860,6 +1240,7 @@
                  aria-labelledby="meeting-modal-title">
 
                 <div class="meeting-modal-header">
+
                     <div>
                         <div class="meeting-modal-kicker">
                             Détail du rendez-vous
@@ -876,6 +1257,7 @@
                         aria-label="Fermer la fenêtre">
                         ×
                     </button>
+
                 </div>
 
                 <div class="meeting-modal-body">
@@ -883,6 +1265,7 @@
                          id="meeting-modal-body">
                     </div>
                 </div>
+
 
             </div>
         `;
@@ -908,6 +1291,7 @@
     // ========================================================
 
     function openMeetingPopup(record) {
+
         createMeetingPopup();
 
         const title =
@@ -919,6 +1303,7 @@
 
         $("meeting-modal-body").innerHTML =
             FIELDS.map(([label, key]) => {
+
                 let value = record[key];
 
                 if (key === "Date") {
@@ -937,6 +1322,7 @@
 
                 return `
                     <div class="meeting-field ${fullWidth ? "full" : ""}">
+
                         <div class="meeting-field-label">
                             ${escapeHTML(label)}
                         </div>
@@ -947,9 +1333,11 @@
                                 : '<span class="meeting-empty">Non renseigné</span>'
                             }
                         </div>
+
                     </div>
                 `;
             }).join("");
+
 
         $("meeting-modal").classList.add("visible");
     }
@@ -959,6 +1347,7 @@
     // ========================================================
 
     function closeMeetingPopup() {
+
         const modal = $("meeting-modal");
 
         if (modal) {
@@ -971,6 +1360,7 @@
     // ========================================================
 
     function initializeMap(geojson) {
+
         if (leafletMap) {
             leafletMap.remove();
             leafletMap = null;
@@ -997,7 +1387,8 @@
 
         leafletMap.setView([22, 8], 2);
 
-        // Fond cartographique OpenStreetMap.
+        // Fond cartographique
+
         L.tileLayer(
             "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
             {
@@ -1006,11 +1397,14 @@
             }
         ).addTo(leafletMap);
 
-        // Frontières des pays.
+        // Frontières des pays
+
         geoLayer = L.geoJSON(geojson, {
+
             style: styleFeature,
 
             onEachFeature: (feature, layer) => {
+
                 const iso = getCountryIso(feature.properties);
                 const name = getCountryName(feature.properties);
 
@@ -1030,6 +1424,7 @@
                 );
 
                 layer.on("mouseover", () => {
+
                     if (iso !== selectedIso) {
                         layer.setStyle({
                             weight: 1.8,
@@ -1048,11 +1443,13 @@
                 });
 
                 layer.on("click", () => {
+
                     if (iso) {
                         selectCountry(iso, name);
                     }
                 });
             }
+
         }).addTo(leafletMap);
 
         setTimeout(() => {
@@ -1069,7 +1466,9 @@
     // ========================================================
 
     async function loadMap() {
+
         try {
+
             $("status").textContent =
                 "Chargement des frontières des pays…";
 
@@ -1095,6 +1494,7 @@
                 "Carte chargée. Sélectionnez un pays.";
 
         } catch (error) {
+
             console.error("Erreur carte :", error);
 
             $("status").textContent =
@@ -1109,6 +1509,7 @@
     // ========================================================
 
     function updateRecords(data) {
+
         records = Array.isArray(data) ? data : [];
 
         countryIndex = buildCountryIndex();
@@ -1118,6 +1519,7 @@
         refreshMap();
 
         if (selectedIso) {
+
             const country = countryFeatures.get(selectedIso);
 
             selectCountry(
@@ -1131,21 +1533,25 @@
     }
 
     // ========================================================
-    // 16. EVENEMENTS DE RECHERCHE
+    // 16. EVENEMENTS DES FILTRES
     // ========================================================
 
     $("event-search").addEventListener("input", () => {
+
         if (selectedIso) {
             renderEvents(countryIndex.get(selectedIso) || []);
         }
     });
+
 
     // ========================================================
     // 17. REINITIALISATION
     // ========================================================
 
     $("reset-selection").addEventListener("click", () => {
+
         selectedIso = null;
+        selectedCountryName = "";
 
         $("country-title").textContent =
             "Sélectionnez un pays";
@@ -1175,19 +1581,27 @@
     // ========================================================
 
     function start() {
+
         injectStyles();
 
-        // Connexion à Grist.
+        // Connexion à Grist
+
         if (window.grist) {
+
             grist.ready({
-                requiredAccess: "read table"
+                requiredAccess: "full"
             });
 
             grist.onRecords(updateRecords);
+            loadReferenceTables().catch(error => {
+                console.error("Chargement des référentiels impossible :", error);
+            });
 
         } else {
+
             $("status").textContent =
                 "Mode aperçu : ajoutez le widget dans Grist pour charger les données.";
+
         }
 
         loadMap();
