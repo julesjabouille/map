@@ -982,7 +982,8 @@
 
         cards.className = "events-list";
         cards.innerHTML = filtered.map((record, index) => {
-            const title = cellText(record.Sujets) || cellText(record.Organisation) || "Rendez-vous";
+            const organisation = cellText(record.Organisation);
+            const sujet = cellText(record.Sujets);
             const categoryName = getCategory(record);
             const color = categoryColors.get(categoryName) || DEFAULT_COLOR;
             return `
