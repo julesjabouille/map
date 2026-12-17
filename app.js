@@ -365,7 +365,7 @@
                 font-size: 12px;
             }
 
-            /* MODALE DETAIL EVENEMENT (DSFR) */
+            /* MODALE DETAIL EVENEMENT — DSFR PASTEL */
 
             #meeting-modal {
                 position: fixed;
@@ -374,8 +374,9 @@
                 display: none;
                 align-items: center;
                 justify-content: center;
-                padding: 16px;
-                background: rgba(22, 22, 22, .56);
+                padding: 18px;
+                background: rgba(88, 98, 140, .28);
+                backdrop-filter: blur(2px);
             }
 
             #meeting-modal.visible {
@@ -386,24 +387,28 @@
                 display: flex;
                 flex-direction: column;
                 width: 100%;
-                max-width: 640px;
+                max-width: 620px;
                 max-height: min(88vh, 760px);
                 overflow: hidden;
-                background: var(--dsfr-white);
-                border-radius: var(--dsfr-radius);
-                box-shadow: 0 12px 42px rgba(0, 0, 0, .28);
-                animation: dsfr-popup-in .18s ease-out;
+                background:
+                    linear-gradient(180deg, #F7F8FF 0%, #FFFFFF 42%, #FBFCFF 100%);
+                border: 1px solid #D5DBF2;
+                border-radius: 12px;
+                box-shadow:
+                    0 1px 0 rgba(255, 255, 255, .75) inset,
+                    0 18px 48px rgba(70, 84, 150, .16);
+                animation: dsfr-popup-in .2s ease-out;
                 font-family: Marianne, Arial, sans-serif;
             }
 
             @keyframes dsfr-popup-in {
                 from {
                     opacity: 0;
-                    transform: translateY(10px);
+                    transform: translateY(10px) scale(.985);
                 }
                 to {
                     opacity: 1;
-                    transform: translateY(0);
+                    transform: translateY(0) scale(1);
                 }
             }
 
@@ -412,28 +417,29 @@
                 align-items: flex-start;
                 justify-content: space-between;
                 gap: 16px;
-                padding: 20px 24px 16px;
-                border-bottom: 1px solid var(--dsfr-border);
-                background:
-                    linear-gradient(90deg, var(--dsfr-blue) 0 4px, transparent 4px),
-                    var(--dsfr-white);
+                padding: 22px 24px 18px;
+                border-bottom: 1px solid #E3E7F7;
+                background: linear-gradient(135deg, #EEF1FF 0%, #F8F7FF 55%, #F4FBFF 100%);
                 position: sticky;
                 top: 0;
                 z-index: 2;
             }
 
             .meeting-modal-kicker {
-                color: var(--dsfr-grey);
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                color: #5B6BC6;
                 font-size: 11px;
                 font-weight: 700;
                 letter-spacing: .08em;
                 text-transform: uppercase;
-                margin-bottom: 6px;
+                margin-bottom: 8px;
             }
 
             .meeting-modal-header h2 {
-                color: var(--dsfr-text);
-                font-size: 22px;
+                color: #1E1E4F;
+                font-size: 21px;
                 font-weight: 700;
                 line-height: 1.3;
                 margin: 0;
@@ -444,66 +450,78 @@
                 flex-wrap: wrap;
                 align-items: center;
                 gap: 8px;
-                margin-top: 10px;
+                margin-top: 12px;
             }
 
             .meeting-modal-date {
-                color: var(--dsfr-grey);
-                font-size: 13px;
+                display: inline-flex;
+                align-items: center;
+                min-height: 28px;
+                padding: 0 10px;
+                border-radius: 999px;
+                background: #FFFFFF;
+                border: 1px solid #D9DEF2;
+                color: #4A5080;
+                font-size: 12px;
                 font-weight: 600;
             }
 
             .meeting-modal-badge {
                 display: inline-block;
-                padding: 3px 8px;
-                border-radius: 2px;
+                padding: 4px 10px;
+                border-radius: 999px;
                 font-size: 11px;
                 font-weight: 700;
-                color: var(--dsfr-text);
+                color: #2F3558;
                 line-height: 1.4;
                 max-width: 100%;
                 overflow-wrap: anywhere;
+                border: 1px solid rgba(255, 255, 255, .55);
+                box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset;
             }
 
             .meeting-modal-close {
                 width: 40px;
                 height: 40px;
                 flex-shrink: 0;
-                border: 0;
-                border-radius: var(--dsfr-radius);
-                background: var(--dsfr-grey-light);
-                color: var(--dsfr-text);
+                border: 1px solid #D7DCF2;
+                border-radius: 10px;
+                background: rgba(255, 255, 255, .72);
+                color: #4A5080;
                 font-size: 22px;
                 line-height: 1;
                 cursor: pointer;
             }
 
             .meeting-modal-close:hover {
-                background: #E5E5E5;
+                background: #FFFFFF;
+                border-color: #B8C0EA;
             }
 
             .meeting-modal-close:focus-visible {
-                outline: 2px solid #0A76F6;
+                outline: 2px solid #6A6AF4;
                 outline-offset: 2px;
             }
 
             .meeting-modal-body {
                 flex: 1;
                 overflow-y: auto;
-                padding: 8px 24px 18px;
-                background: var(--dsfr-white);
+                padding: 14px 24px 20px;
+                background: transparent;
             }
 
             .meeting-fields-grid {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
-                gap: 0 28px;
+                gap: 12px;
             }
 
             .meeting-field {
-                padding: 14px 0;
-                border-bottom: 1px solid var(--dsfr-grey-light);
+                padding: 12px 14px;
                 min-width: 0;
+                border: 1px solid #E6EAF8;
+                border-radius: 10px;
+                background: rgba(255, 255, 255, .78);
             }
 
             .meeting-field.full {
@@ -511,14 +529,15 @@
             }
 
             .meeting-field-label {
-                color: var(--dsfr-grey);
-                font-size: 12px;
+                color: #6B73A3;
+                font-size: 11px;
                 font-weight: 700;
-                margin-bottom: 4px;
+                letter-spacing: .02em;
+                margin-bottom: 5px;
             }
 
             .meeting-field-value {
-                color: var(--dsfr-text);
+                color: #242742;
                 font-size: 14px;
                 line-height: 1.55;
                 white-space: pre-wrap;
@@ -526,7 +545,7 @@
             }
 
             .meeting-empty {
-                color: #929292;
+                color: #8B91B5;
                 font-style: italic;
             }
 
@@ -534,47 +553,67 @@
                 display: flex;
                 justify-content: flex-end;
                 flex-wrap: wrap;
-                gap: 12px;
-                padding: 16px 24px;
-                border-top: 1px solid var(--dsfr-border);
-                background: var(--dsfr-grey-bg);
+                gap: 10px;
+                padding: 14px 20px 16px;
+                border-top: 1px solid #E3E7F7;
+                background: linear-gradient(180deg, #F4F6FF 0%, #EEF2FF 100%);
             }
 
             .meeting-btn {
                 min-height: 40px;
-                border-radius: var(--dsfr-radius);
-                padding: 0 16px;
-                font: 700 14px Marianne, Arial, sans-serif;
+                border-radius: 8px;
+                padding: 0 14px;
+                font: 700 13px Marianne, Arial, sans-serif;
                 cursor: pointer;
+                transition: background .15s, border-color .15s, color .15s;
             }
 
             .meeting-btn:focus-visible {
-                outline: 2px solid #0A76F6;
+                outline: 2px solid #6A6AF4;
                 outline-offset: 2px;
             }
 
             .meeting-btn-secondary {
-                border: 1px solid var(--dsfr-blue);
-                background: var(--dsfr-white);
-                color: var(--dsfr-blue);
+                border: 1px solid #C7CEED;
+                background: #FFFFFF;
+                color: #3F4EA8;
             }
 
             .meeting-btn-secondary:hover {
-                background: #EEEEFF;
+                background: #F5F6FF;
+                border-color: #A9B3E8;
+            }
+
+            .meeting-btn-soft {
+                border: 1px solid #B8C4F0;
+                background: #E8EEFF;
+                color: #000091;
+            }
+
+            .meeting-btn-soft:hover {
+                background: #DDE6FF;
+                border-color: #9AAAE8;
+            }
+
+            .meeting-btn-soft.is-copied {
+                background: #E8F7EF;
+                border-color: #9ED0B4;
+                color: #18753C;
             }
 
             .meeting-btn-primary {
-                border: 1px solid var(--dsfr-blue);
-                background: var(--dsfr-blue);
-                color: var(--dsfr-white);
+                border: 1px solid #000091;
+                background: #000091;
+                color: #FFFFFF;
             }
 
             .meeting-btn-primary:hover {
-                background: var(--dsfr-blue-hover);
-                border-color: var(--dsfr-blue-hover);
+                background: #1212FF;
+                border-color: #1212FF;
             }
 
-            .meeting-btn-primary:disabled {
+            .meeting-btn-primary:disabled,
+            .meeting-btn-soft:disabled {
                 opacity: .55;
                 cursor: not-allowed;
             }
@@ -1498,6 +1537,11 @@ ${organisation && sujet
                         Fermer
                     </button>
                     <button type="button"
+                            class="meeting-btn meeting-btn-soft"
+                            id="meeting-modal-export">
+                        Exporter pour docs
+                    </button>
+                    <button type="button"
                             class="meeting-btn meeting-btn-primary"
                             id="meeting-modal-edit">
                         Modifier
@@ -1511,6 +1555,9 @@ ${organisation && sujet
 
         $("meeting-modal-close").addEventListener("click", closeMeetingPopup);
         $("meeting-modal-dismiss").addEventListener("click", closeMeetingPopup);
+        $("meeting-modal-export").addEventListener("click", () => {
+            if (activeMeetingRecord) exportMeetingToDocs(activeMeetingRecord);
+        });
         $("meeting-modal-edit").addEventListener("click", () => {
             if (activeMeetingRecord) openEditEventModal(activeMeetingRecord);
         });
@@ -1522,6 +1569,98 @@ ${organisation && sujet
         document.addEventListener("keydown", event => {
             if (event.key === "Escape") closeMeetingPopup();
         });
+    }
+
+    function buildDocsExportTitle(record) {
+        const pays = cellText(record.Pays) || "Pays non renseigné";
+        const organisation = cellText(record.Organisation) || "Organisation non renseignée";
+        return `RDV - ${pays} - ${organisation}`;
+    }
+
+    function markdownField(value, fallback = "Non renseigné") {
+        const text = cellText(value).replace(/\s*\n+\s*/g, " · ").trim();
+        return text || fallback;
+    }
+
+    function buildMeetingMarkdown(record) {
+        const title = buildDocsExportTitle(record);
+        return [
+            `> **${title}**`,
+            `>`,
+            `> - **Date :** ${markdownField(formatDate(record.Date), "Non renseignée")}`,
+            `> - **Pays :** ${markdownField(record.Pays)}`,
+            `> - **Catégorie :** ${markdownField(getCategory(record), "Non renseignée")}`,
+            `> - **Organisation :** ${markdownField(record.Organisation, "Non renseignée")}`,
+            `> - **Sujets :** ${markdownField(record.Sujets, "Non renseignés")}`,
+            `> - **Niveau :** ${markdownField(record.Niveau)}`,
+            `> - **Participants :** ${markdownField(record.Participants ?? record.Participants2, "Non renseignés")}`,
+            `> - **Contacts :** ${markdownField(record.Contacts, "Non renseignés")}`,
+            `> - **Actions :** ${markdownField(record.Actions, "Non renseignées")}`,
+            ``
+        ].join("\n");
+    }
+
+    async function copyTextToClipboard(text) {
+        if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text);
+            return;
+        }
+
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+    }
+
+    function openDocsNewTab(title) {
+        const url = new URL("https://docs.numerique.gouv.fr/docs/new/");
+        url.searchParams.set("title", title);
+        url.searchParams.set("link-reach", "authenticated");
+        url.searchParams.set("link-role", "reader");
+        window.open(url.toString(), "_blank", "noopener,noreferrer");
+    }
+
+    async function exportMeetingToDocs(record) {
+        const button = $("meeting-modal-export");
+        const markdown = buildMeetingMarkdown(record);
+        const title = buildDocsExportTitle(record);
+        const previousLabel = button?.textContent || "Exporter pour docs";
+
+        if (button) {
+            button.disabled = true;
+            button.textContent = "Copie…";
+        }
+
+        try {
+            await copyTextToClipboard(markdown);
+            if (button) {
+                button.classList.add("is-copied");
+                button.textContent = "Copié !";
+            }
+            if ($("status")) {
+                $("status").textContent = "Encart Markdown copié — ouverture de Docs…";
+            }
+            openDocsNewTab(title);
+        } catch (err) {
+            if ($("status")) {
+                $("status").textContent =
+                    "Impossible de copier l'encart Markdown : " + (err?.message || String(err));
+            }
+            if (button) button.textContent = previousLabel;
+        } finally {
+            if (button) {
+                window.setTimeout(() => {
+                    button.disabled = false;
+                    button.classList.remove("is-copied");
+                    button.textContent = previousLabel;
+                }, 1800);
+            }
+        }
     }
 
     // ========================================================
@@ -1546,11 +1685,13 @@ ${organisation && sujet
         if (categoryName) {
             badge.hidden = false;
             badge.textContent = categoryName;
-            badge.style.background = categoryColor;
+            badge.style.background = `color-mix(in srgb, ${categoryColor} 28%, white)`;
+            badge.style.borderColor = `color-mix(in srgb, ${categoryColor} 35%, #D9DEF2)`;
         } else {
             badge.hidden = true;
             badge.textContent = "";
             badge.style.background = "";
+            badge.style.borderColor = "";
         }
 
         const detailFields = FIELDS.filter(([, key]) => key !== "Date" && key !== "Categorie");
