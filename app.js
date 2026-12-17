@@ -995,8 +995,15 @@
                             ${escapeHTML(categoryName || "Sans catégorie")}
                         </span>
                     </div>
-                    <h3 class="event-title">${escapeHTML(title)}</h3>
-                    ${cellText(record.Organisation) ? `<div class="event-detail">${escapeHTML(cellText(record.Organisation))}</div>` : ""}
+                    ${organisation
+    ? `<h3 class="event-title">${escapeHTML(organisation)}</h3>`
+    : sujet
+        ? `<h3 class="event-title">${escapeHTML(sujet)}</h3>`
+        : `<h3 class="event-title">Rendez-vous</h3>`
+}
+${organisation && sujet
+    ? `<div class="event-subject">${escapeHTML(sujet)}</div>`
+    : ""}
                     <div class="event-action">Consulter le rendez-vous →</div>
                 </article>
             `;
