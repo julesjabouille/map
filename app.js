@@ -12,7 +12,8 @@
    - Carte du monde interactive
    - Coloration par catégorie
    - Clic sur un pays : historique des rendez-vous
-   - Clic sur un rendez-vous : popup détaillé compact
+   - Clic sur un rendez-vous : modale détaillée DSFR
+   - Bouton Modifier pour éditer un événement dans Grist
    - Recherche dans les événements
    - Création d’un événement dans Grist
    - Actualisation automatique des données
@@ -90,6 +91,9 @@
         categories: [],
         sujets: []
     };
+
+    let activeMeetingRecord = null;
+    let editingRecordId = null;
 
     const $ = id => document.getElementById(id);
 
@@ -361,7 +365,7 @@
                 font-size: 12px;
             }
 
-            /* POPUP COMPACT */
+            /* MODALE DETAIL EVENEMENT (DSFR) */
 
             #meeting-modal {
                 position: fixed;
@@ -370,8 +374,8 @@
                 display: none;
                 align-items: center;
                 justify-content: center;
-                padding: 12px;
-                background: rgba(0, 0, 0, .48);
+                padding: 16px;
+                background: rgba(22, 22, 22, .56);
             }
 
             #meeting-modal.visible {
@@ -379,20 +383,23 @@
             }
 
             .meeting-modal-content {
+                display: flex;
+                flex-direction: column;
                 width: 100%;
-                max-width: 540px;
-                max-height: 78vh;
-                overflow-y: auto;
-                background: #FFFFFF;
-                border-radius: 4px;
-                box-shadow: 0 8px 32px rgba(0,0,0,.22);
-                animation: dsfr-popup-in .16s ease-out;
+                max-width: 640px;
+                max-height: min(88vh, 760px);
+                overflow: hidden;
+                background: var(--dsfr-white);
+                border-radius: var(--dsfr-radius);
+                box-shadow: 0 12px 42px rgba(0, 0, 0, .28);
+                animation: dsfr-popup-in .18s ease-out;
+                font-family: Marianne, Arial, sans-serif;
             }
 
             @keyframes dsfr-popup-in {
                 from {
                     opacity: 0;
-                    transform: translateY(8px);
+                    transform: translateY(10px);
                 }
                 to {
                     opacity: 1;
@@ -404,62 +411,98 @@
                 display: flex;
                 align-items: flex-start;
                 justify-content: space-between;
-                gap: 12px;
-                padding: 14px 18px 12px;
-                border-bottom: 1px solid #DDDDDD;
-                background: #FFFFFF;
+                gap: 16px;
+                padding: 20px 24px 16px;
+                border-bottom: 1px solid var(--dsfr-border);
+                background:
+                    linear-gradient(90deg, var(--dsfr-blue) 0 4px, transparent 4px),
+                    var(--dsfr-white);
                 position: sticky;
                 top: 0;
                 z-index: 2;
             }
 
             .meeting-modal-kicker {
-                color: #666;
-                font-size: 9px;
+                color: var(--dsfr-grey);
+                font-size: 11px;
                 font-weight: 700;
-                letter-spacing: .06em;
+                letter-spacing: .08em;
                 text-transform: uppercase;
-                margin-bottom: 4px;
+                margin-bottom: 6px;
             }
 
             .meeting-modal-header h2 {
-                color: #161616;
-                font-size: 16px;
+                color: var(--dsfr-text);
+                font-size: 22px;
                 font-weight: 700;
-                line-height: 1.4;
+                line-height: 1.3;
                 margin: 0;
             }
 
+            .meeting-modal-meta {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
+                margin-top: 10px;
+            }
+
+            .meeting-modal-date {
+                color: var(--dsfr-grey);
+                font-size: 13px;
+                font-weight: 600;
+            }
+
+            .meeting-modal-badge {
+                display: inline-block;
+                padding: 3px 8px;
+                border-radius: 2px;
+                font-size: 11px;
+                font-weight: 700;
+                color: var(--dsfr-text);
+                line-height: 1.4;
+                max-width: 100%;
+                overflow-wrap: anywhere;
+            }
+
             .meeting-modal-close {
-                width: 29px;
-                height: 29px;
+                width: 40px;
+                height: 40px;
                 flex-shrink: 0;
                 border: 0;
-                border-radius: 3px;
-                background: #EEEEEE;
-                color: #161616;
-                font-size: 19px;
+                border-radius: var(--dsfr-radius);
+                background: var(--dsfr-grey-light);
+                color: var(--dsfr-text);
+                font-size: 22px;
                 line-height: 1;
                 cursor: pointer;
             }
 
             .meeting-modal-close:hover {
-                background: #DDDDDD;
+                background: #E5E5E5;
+            }
+
+            .meeting-modal-close:focus-visible {
+                outline: 2px solid #0A76F6;
+                outline-offset: 2px;
             }
 
             .meeting-modal-body {
-                padding: 7px 18px 12px;
+                flex: 1;
+                overflow-y: auto;
+                padding: 8px 24px 18px;
+                background: var(--dsfr-white);
             }
 
             .meeting-fields-grid {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
-                column-gap: 22px;
+                gap: 0 28px;
             }
 
             .meeting-field {
-                padding: 8px 0;
-                border-bottom: 1px solid #EEEEEE;
+                padding: 14px 0;
+                border-bottom: 1px solid var(--dsfr-grey-light);
                 min-width: 0;
             }
 
@@ -468,18 +511,16 @@
             }
 
             .meeting-field-label {
-                color: #666666;
-                font-size: 9px;
+                color: var(--dsfr-grey);
+                font-size: 12px;
                 font-weight: 700;
-                text-transform: uppercase;
-                letter-spacing: .04em;
-                margin-bottom: 3px;
+                margin-bottom: 4px;
             }
 
             .meeting-field-value {
-                color: #161616;
-                font-size: 11px;
-                line-height: 1.5;
+                color: var(--dsfr-text);
+                font-size: 14px;
+                line-height: 1.55;
                 white-space: pre-wrap;
                 overflow-wrap: anywhere;
             }
@@ -490,29 +531,52 @@
             }
 
             .meeting-modal-footer {
-                position: sticky;
-                bottom: 0;
                 display: flex;
                 justify-content: flex-end;
-                gap: 8px;
-                padding: 10px 18px;
-                border-top: 1px solid #DDDDDD;
-                background: #FFFFFF;
+                flex-wrap: wrap;
+                gap: 12px;
+                padding: 16px 24px;
+                border-top: 1px solid var(--dsfr-border);
+                background: var(--dsfr-grey-bg);
             }
 
-            .meeting-grist-button {
-                border: 0;
-                border-radius: 3px;
-                background: #000091;
-                color: #FFFFFF;
-                padding: 8px 12px;
-                font-size: 11px;
-                font-weight: 600;
+            .meeting-btn {
+                min-height: 40px;
+                border-radius: var(--dsfr-radius);
+                padding: 0 16px;
+                font: 700 14px Marianne, Arial, sans-serif;
                 cursor: pointer;
             }
 
-            .meeting-grist-button:hover {
-                background: #1212FF;
+            .meeting-btn:focus-visible {
+                outline: 2px solid #0A76F6;
+                outline-offset: 2px;
+            }
+
+            .meeting-btn-secondary {
+                border: 1px solid var(--dsfr-blue);
+                background: var(--dsfr-white);
+                color: var(--dsfr-blue);
+            }
+
+            .meeting-btn-secondary:hover {
+                background: #EEEEFF;
+            }
+
+            .meeting-btn-primary {
+                border: 1px solid var(--dsfr-blue);
+                background: var(--dsfr-blue);
+                color: var(--dsfr-white);
+            }
+
+            .meeting-btn-primary:hover {
+                background: var(--dsfr-blue-hover);
+                border-color: var(--dsfr-blue-hover);
+            }
+
+            .meeting-btn-primary:disabled {
+                opacity: .55;
+                cursor: not-allowed;
             }
 
             /* Création d'un événement */
@@ -658,7 +722,26 @@
                 }
 
                 .meeting-modal-content {
-                    max-height: 90vh;
+                    max-height: 94vh;
+                }
+
+                .meeting-modal-header,
+                .meeting-modal-body,
+                .meeting-modal-footer {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                }
+
+                .meeting-modal-header h2 {
+                    font-size: 18px;
+                }
+
+                .meeting-modal-footer {
+                    flex-direction: column-reverse;
+                }
+
+                .meeting-btn {
+                    width: 100%;
                 }
 
                 .new-event-form { grid-template-columns: 1fr; }
@@ -1062,10 +1145,14 @@ ${organisation && sujet
     }
 
     function fillReferenceSelect(select, rows, selectedIds = []) {
+        const selected = new Set((selectedIds || []).map(Number).filter(Number.isInteger));
         select.innerHTML = rows
             .filter(row => row.id != null && cellText(row.nom))
             .sort((a, b) => cellText(a.nom).localeCompare(cellText(b.nom), "fr"))
-            .map(row => `<option value="${Number(row.id)}" ${selectedIds.includes(Number(row.id)) ? "selected" : ""}>${escapeHTML(cellText(row.nom))}</option>`)
+            .map(row => {
+                const id = Number(row.id);
+                return `<option value="${id}" ${selected.has(id) ? "selected" : ""}>${escapeHTML(cellText(row.nom))}</option>`;
+            })
             .join("");
     }
 
@@ -1079,6 +1166,62 @@ ${organisation && sujet
             ).toUpperCase();
             return iso && rowIso === iso;
         }) || referenceData.pays.find(row => cellText(row.nom).trim().toLocaleLowerCase("fr") === name);
+    }
+
+    function extractRefIds(value) {
+        if (value === null || value === undefined || value === "") return [];
+
+        if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+            return [Math.trunc(value)];
+        }
+
+        if (typeof value === "string") {
+            const asNumber = Number(value);
+            if (Number.isInteger(asNumber) && asNumber > 0) return [asNumber];
+            return [];
+        }
+
+        if (Array.isArray(value)) {
+            if (value[0] === "L") {
+                return value.slice(1).flatMap(extractRefIds);
+            }
+            if (value[0] === "R") {
+                const id = Number(value[2]);
+                return Number.isInteger(id) && id > 0 ? [id] : [];
+            }
+            return value.flatMap(extractRefIds);
+        }
+
+        if (typeof value === "object") {
+            const id = Number(value.id ?? value.rowId);
+            return Number.isInteger(id) && id > 0 ? [id] : [];
+        }
+
+        return [];
+    }
+
+    function resolveRefIds(value, rows) {
+        const ids = extractRefIds(value);
+        if (ids.length) return [...new Set(ids)];
+
+        const text = cellText(value);
+        if (!text) return [];
+
+        const names = text
+            .split(",")
+            .map(part => part.trim().toLocaleLowerCase("fr"))
+            .filter(Boolean);
+
+        return rows
+            .filter(row => names.includes(cellText(row.nom).trim().toLocaleLowerCase("fr")))
+            .map(row => Number(row.id))
+            .filter(Number.isInteger);
+    }
+
+    function dateInputValue(value) {
+        const date = parseDate(value);
+        if (!date) return "";
+        return date.toISOString().slice(0, 10);
     }
 
     function createNewEventModal() {
@@ -1144,14 +1287,31 @@ ${organisation && sujet
         $("new-event-form").addEventListener("submit", saveNewEvent);
     }
 
+    function resetEventForm() {
+        $("new-event-form")?.reset();
+        const error = $("new-event-error");
+        if (error) error.textContent = "";
+    }
+
+    function setEventFormMode(isEdit) {
+        $("new-event-title").textContent = isEdit ? "Modifier l'événement" : "Nouvel événement";
+        $("new-event-save").textContent = isEdit ? "Enregistrer les modifications" : "Enregistrer";
+    }
+
+    async function ensureReferenceData() {
+        if (!referenceData.pays.length || !referenceData.categories.length || !referenceData.sujets.length) {
+            await loadReferenceTables();
+        }
+    }
+
     async function openNewEventModal() {
         createNewEventModal();
+        editingRecordId = null;
+        setEventFormMode(false);
+        resetEventForm();
         const error = $("new-event-error");
-        error.textContent = "";
         try {
-            if (!referenceData.pays.length || !referenceData.categories.length || !referenceData.sujets.length) {
-                await loadReferenceTables();
-            }
+            await ensureReferenceData();
             fillReferenceSelect($("new-event-country"), referenceData.pays);
             fillReferenceSelect($("new-event-category"), referenceData.categories);
             fillReferenceSelect($("new-event-subject"), referenceData.sujets);
@@ -1166,7 +1326,51 @@ ${organisation && sujet
         }
     }
 
+    async function openEditEventModal(record) {
+        if (!record?.id) {
+            $("status").textContent = "Impossible de modifier cet événement : identifiant manquant.";
+            return;
+        }
+
+        createNewEventModal();
+        editingRecordId = Number(record.id);
+        setEventFormMode(true);
+        resetEventForm();
+        closeMeetingPopup();
+
+        const error = $("new-event-error");
+        $("new-event-modal").classList.add("visible");
+
+        try {
+            await ensureReferenceData();
+
+            const countryIds = resolveRefIds(record.Pays, referenceData.pays);
+            const categoryIds = resolveRefIds(
+                record.Categorie ?? record["Catégorie"],
+                referenceData.categories
+            );
+            const subjectIds = resolveRefIds(record.Sujets, referenceData.sujets);
+
+            fillReferenceSelect($("new-event-country"), referenceData.pays, countryIds);
+            fillReferenceSelect($("new-event-category"), referenceData.categories, categoryIds);
+            fillReferenceSelect($("new-event-subject"), referenceData.sujets, subjectIds);
+
+            $("new-event-date").value = dateInputValue(record.Date);
+            $("new-event-organisation").value = cellText(record.Organisation);
+            $("new-event-level").value = cellText(record.Niveau);
+            $("new-event-participants").value = cellText(
+                record.Participants ?? record.Participants2
+            );
+            $("new-event-contacts").value = cellText(record.Contacts);
+            $("new-event-actions").value = cellText(record.Actions);
+            $("new-event-organisation").focus();
+        } catch (err) {
+            error.textContent = "Impossible de préparer la modification : " + err.message;
+        }
+    }
+
     function closeNewEventModal() {
+        editingRecordId = null;
         $("new-event-modal")?.classList.remove("visible");
     }
 
@@ -1185,6 +1389,7 @@ ${organisation && sujet
         const categoryId = Number($("new-event-category").value);
         const subjectValue = $("new-event-subject").value;
         const dateValue = $("new-event-date").value;
+        const isEdit = Number.isInteger(editingRecordId) && editingRecordId > 0;
 
         if (!dateValue || !countryIds.length || !Number.isInteger(categoryId) || categoryId <= 0) {
             error.textContent = "Renseignez au minimum la date, le pays et la catégorie.";
@@ -1209,19 +1414,25 @@ ${organisation && sujet
         };
         if (isoCodes.length) fields.ISO = isoCodes.join(", ");
 
+        const defaultLabel = isEdit ? "Enregistrer les modifications" : "Enregistrer";
         saveButton.disabled = true;
         saveButton.textContent = "Enregistrement…";
         try {
-            await grist.docApi.applyUserActions([["AddRecord", "Suivi", null, fields]]);
+            const action = isEdit
+                ? ["UpdateRecord", "Suivi", editingRecordId, fields]
+                : ["AddRecord", "Suivi", null, fields];
+            await grist.docApi.applyUserActions([action]);
             closeNewEventModal();
-            $("new-event-form").reset();
+            resetEventForm();
             // La souscription onRecords actualise la liste automatiquement.
-            $("status").textContent = "Événement ajouté dans Suivi.";
+            $("status").textContent = isEdit
+                ? "Événement mis à jour dans Suivi."
+                : "Événement ajouté dans Suivi.";
         } catch (err) {
             error.textContent = "Échec de l'enregistrement : " + (err?.message || String(err));
         } finally {
             saveButton.disabled = false;
-            saveButton.textContent = "Enregistrer";
+            saveButton.textContent = defaultLabel;
         }
     }
 
@@ -1251,15 +1462,21 @@ ${organisation && sujet
 
                     <div>
                         <div class="meeting-modal-kicker">
-                            Détail du rendez-vous
+                            Détail de l'événement
                         </div>
 
                         <h2 id="meeting-modal-title">
                             Rendez-vous
                         </h2>
+
+                        <div class="meeting-modal-meta">
+                            <span class="meeting-modal-date" id="meeting-modal-date"></span>
+                            <span class="meeting-modal-badge" id="meeting-modal-badge" hidden></span>
+                        </div>
                     </div>
 
                     <button
+                        type="button"
                         class="meeting-modal-close"
                         id="meeting-modal-close"
                         aria-label="Fermer la fenêtre">
@@ -1274,16 +1491,29 @@ ${organisation && sujet
                     </div>
                 </div>
 
+                <footer class="meeting-modal-footer">
+                    <button type="button"
+                            class="meeting-btn meeting-btn-secondary"
+                            id="meeting-modal-dismiss">
+                        Fermer
+                    </button>
+                    <button type="button"
+                            class="meeting-btn meeting-btn-primary"
+                            id="meeting-modal-edit">
+                        Modifier
+                    </button>
+                </footer>
 
             </div>
         `;
 
         document.body.appendChild(modal);
 
-        $("meeting-modal-close").addEventListener(
-            "click",
-            closeMeetingPopup
-        );
+        $("meeting-modal-close").addEventListener("click", closeMeetingPopup);
+        $("meeting-modal-dismiss").addEventListener("click", closeMeetingPopup);
+        $("meeting-modal-edit").addEventListener("click", () => {
+            if (activeMeetingRecord) openEditEventModal(activeMeetingRecord);
+        });
 
         modal.addEventListener("click", event => {
             if (event.target === modal) closeMeetingPopup();
@@ -1301,31 +1531,43 @@ ${organisation && sujet
     function openMeetingPopup(record) {
 
         createMeetingPopup();
+        activeMeetingRecord = record;
 
-        const title =
-            cellText(record.Sujets) ||
-            cellText(record.Organisation) ||
-            "Rendez-vous";
+        const organisation = cellText(record.Organisation);
+        const sujet = cellText(record.Sujets);
+        const title = organisation || sujet || "Rendez-vous";
+        const categoryName = getCategory(record);
+        const categoryColor = categoryColors.get(categoryName) || DEFAULT_COLOR;
 
         $("meeting-modal-title").textContent = title;
+        $("meeting-modal-date").textContent = formatDate(record.Date);
+
+        const badge = $("meeting-modal-badge");
+        if (categoryName) {
+            badge.hidden = false;
+            badge.textContent = categoryName;
+            badge.style.background = categoryColor;
+        } else {
+            badge.hidden = true;
+            badge.textContent = "";
+            badge.style.background = "";
+        }
+
+        const detailFields = FIELDS.filter(([, key]) => key !== "Date" && key !== "Categorie");
 
         $("meeting-modal-body").innerHTML =
-            FIELDS.map(([label, key]) => {
+            detailFields.map(([label, key]) => {
 
-                let value = record[key];
-
-                if (key === "Date") {
-                    value = formatDate(value);
-                }
-
-                const display = cellText(value);
+                const display = cellText(record[key]);
 
                 // Les informations longues occupent toute la largeur.
                 const fullWidth = [
                     "Sujets",
                     "Participants",
                     "Contacts",
-                    "Actions"
+                    "Actions",
+                    "Organisation",
+                    "Pays"
                 ].includes(key);
 
                 return `
@@ -1346,8 +1588,8 @@ ${organisation && sujet
                 `;
             }).join("");
 
-
         $("meeting-modal").classList.add("visible");
+        $("meeting-modal-close").focus();
     }
 
     // ========================================================
@@ -1361,6 +1603,8 @@ ${organisation && sujet
         if (modal) {
             modal.classList.remove("visible");
         }
+
+        activeMeetingRecord = null;
     }
 
     // ========================================================
